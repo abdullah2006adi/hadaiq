@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>زحمة الحدائق</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f1ea; --card:#fffdf8; --ink:#1f2a24; --muted:#6b736d; --line:#e4ded1;
+    --brand:#0f766e; --brand2:#115e59;
+    --g:#16a34a; --y:#eab308; --o:#f97316; --r:#dc2626; --n:#9ca3af;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Tajawal,system-ui,sans-serif}
+  body{padding-bottom:env(safe-area-inset-bottom)}
+  header{background:linear-gradient(135deg,#0f766e,#134e4a);color:#fff;padding:18px 16px 16px}
+  header h1{margin:0;font-size:24px;font-weight:800}
+  header p{margin:4px 0 0;opacity:.85;font-size:14px}
+  main{max-width:760px;margin:0 auto;padding:12px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
+  button{font:inherit;border:0;border-radius:12px;padding:10px 14px;cursor:pointer;font-weight:700}
+  .primary{background:var(--brand);color:#fff;flex:1;min-width:170px;font-size:17px;padding:13px}
+  .primary:disabled{opacity:.6}
+  .ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .status{font-size:14px;color:var(--muted);margin:2px 2px 10px;min-height:20px}
+  .status b{color:var(--ink)}
+  .sort{display:flex;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px}
+  .sort button{flex:1;border-radius:0;background:none;padding:9px 4px;font-weight:600;color:var(--muted)}
+  .sort button.on{background:var(--brand);color:#fff}
+  #map{height:300px;border-radius:16px;overflow:hidden;border:1px solid var(--line);margin-bottom:12px;z-index:0}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:-4px 2px 12px}
+  .dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:middle;margin-left:4px}
+  .list{display:flex;flex-direction:column;gap:10px}
+  .park{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+  .rank{width:30px;height:30px;border-radius:50%;background:#eef2ef;display:grid;place-items:center;font-weight:800;font-size:14px;color:var(--brand2)}
+  .pname{font-weight:700;font-size:17px;line-height:1.3}
+  .meta{font-size:13px;color:var(--muted);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
+  .live{font-size:13px;margin-top:4px}
+  .live .tag{background:#fde7f3;color:#be185d;border-radius:6px;padding:1px 6px;font-weight:700;margin-left:4px}
+  .meterbox{text-align:center;min-width:64px}
+  .meter{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;margin:auto}
+  .mlabel{font-size:12px;margin-top:4px;color:var(--muted);font-weight:700}
+  a.go{color:inherit;text-decoration:none}
+  details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-top:14px}
+  summary{font-weight:700;cursor:pointer;padding:4px 0}
+  label{display:block;font-size:14px;margin:10px 0 4px;font-weight:600}
+  input[type=text],input[type=password],textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;direction:ltr;text-align:left}
+  input.rtl{direction:rtl;text-align:right}
+  .hint{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.6}
+  .row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+  .plist{max-height:340px;overflow:auto;margin-top:8px;border-top:1px solid var(--line)}
+  .pitem{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .pitem span{flex:1}
+  .pitem button{padding:4px 10px;background:#fee2e2;color:#991b1b;font-size:13px}
+  .empty{text-align:center;color:var(--muted);padding:30px 10px;background:var(--card);border:1px dashed var(--line);border-radius:16px}
+  .err{color:#b91c1c}
+  .prog{height:6px;background:#e5e7eb;border-radius:4px;overflow:hidden;margin:0 2px 10px;display:none}
+  .prog i{display:block;height:100%;width:30%;background:var(--brand);animation:mv 1.2s linear infinite}
+  @keyframes mv{from{margin-right:-30%}to{margin-right:100%}}
+  .leaflet-container{font-family:Tajawal,sans-serif}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌿 زحمة الحدائق</h1>
+  <p>أين أذهب الآن؟ الحدائق مرتبة حسب الزحمة والمسافة</p>
+</header>
+<main>
+  <div class="bar">
+    <button class="primary" id="btnRefresh">🔄 حدّث الزحمة الآن</button>
+    <button class="ghost" id="btnLoc" title="احسب المسافة من موقعي الحالي">📍 موقعي</button>
+  </div>
+  <div class="prog" id="prog"><i></i></div>
+  <div class="status" id="status"></div>
+
+  <div class="sort" id="sort">
+    <button data-s="best" class="on">الأفضل</button>
+    <button data-s="crowd">الأقل زحمة</button>
+    <button data-s="dist">الأقرب</button>
+  </div>
+
+  <div id="map"></div>
+  <div class="legend">
+    <span><i class="dot" style="background:var(--g)"></i>هادئة</span>
+    <span><i class="dot" style="background:var(--y)"></i>متوسطة</span>
+    <span><i class="dot" style="background:var(--o)"></i>مزدحمة</span>
+    <span><i class="dot" style="background:var(--r)"></i>مزدحمة جدًا</span>
+    <span><i class="dot" style="background:var(--n)"></i>لا بيانات</span>
+  </div>
+
+  <div class="list" id="list"></div>
+
+  <details id="settings">
+    <summary>⚙️ الإعدادات</summary>
+    <label>رمز Apify (API token)</label>
+    <input type="password" id="token" placeholder="apify_api_...">
+    <div class="hint">يُحفظ على هذا الجهاز فقط، ولا يُرسل إلى أي مكان سوى Apify. تجده في Apify ← Settings ← API &amp; Integrations.</div>
+
+    <label>الأداة المستخدمة في Apify (Actor)</label>
+    <input type="text" id="actor">
+    <div class="hint">الافتراضي: crawlerbros~google-maps-popular-times</div>
+
+    <label>مدة الاحتفاظ بالنتيجة قبل جلب بيانات جديدة (بالدقائق)</label>
+    <input type="text" id="cacheMin" style="max-width:120px">
+
+    <label>موقع البيت</label>
+    <div class="hint" id="homeInfo"></div>
+    <div class="row">
+      <button class="ghost" id="btnSetHome">🏠 اجعل موقعي الحالي هو البيت</button>
+      <button class="ghost" id="btnClearHome">مسح</button>
+    </div>
+
+    <div class="row"><button class="ghost" id="btnSave">💾 حفظ الإعدادات</button><span id="saved" class="hint"></span></div>
+  </details>
+
+  <details id="parksBox">
+    <summary>🌳 قائمة الحدائق (<span id="pcount"></span>)</summary>
+    <div class="hint">ألغِ تحديد الحديقة لاستبعادها من التحديث (يوفر التكلفة). لإضافة حديقة: افتحها في خرائط Google، ثم «مشاركة» وانسخ الرابط والصقه هنا.</div>
+    <label>اسم الحديقة</label>
+    <input type="text" class="rtl" id="newName" placeholder="مثال: حديقة الريان">
+    <label>رابطها من خرائط Google</label>
+    <input type="text" id="newUrl" placeholder="https://maps.app.goo.gl/...">
+    <div class="row"><button class="ghost" id="btnAdd">➕ إضافة</button><button class="ghost" id="btnReset">استعادة القائمة الأصلية</button></div>
+    <div class="plist" id="plist"></div>
+  </details>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const DEFAULT_PARKS = [
+ ["حديقة متحف الفن الإسلامي","MIA Park","ChIJe0odHBHFRT4RRl888D1sGzg",25.29438,51.54294],
+ ["حديقة أسباير","Aspire Park","ChIJQR_U7SHaRT4RC_JPq6AJiXY",25.25997,51.43561],
+ ["كورنيش الدوحة","Doha Corniche","ChIJ-f_SodrERT4RQbaiEdnZY58",25.31436,51.52158],
+ ["ميناء الدوحة القديم","Old Doha Port","ChIJXQ6kJenFRT4RRPVg73MbpFg",25.29744,51.55089],
+ ["حديقة البدع","Al Bidda Park","ChIJOd3VbirFRT4R7QBPQM1nAnw",25.30124,51.51743],
+ ["حديقة الفندق (شيراتون)","Hotel Park","ChIJ_YRY8MHERT4RrQR4pJYhUjs",25.32014,51.53435],
+ ["حديقة الأكسجين","Oxygen Park","ChIJO2bgr_fbRT4RQx7XG6ZKDoI",25.31358,51.44409],
+ ["حديقة أم السنيم","Umm Al Seneem Park","ChIJFZpkXvzRRT4RZr5U8FOq2YM",25.20870,51.45950],
+ ["حديقة دحل الحمام","Dahl Al Hamam Park","ChIJ____b4TcRT4R69J-K0_jBsA",25.33352,51.48019],
+ ["حديقة المنتزه","Al Muntazah Park","ChIJayPCM1fFRT4RIe2kqj6Ww5M",25.26557,51.52355],
+ ["حديقة 5/6","5/6 Park","ChIJi5ouiUXDRT4RmHJZweb6fv4",25.34538,51.52223],
+ ["حديقة الغرافة المكيفة","Al Gharrafa Air-Conditioned Park","ChIJXeVCfpHdRT4Rz-0wbUIoAqM",25.34762,51.43652],
+ ["حديقة الغرافة العائلية","Al Gharafa Family Park","ChIJb9PNSxbcRT4RXC2kSGbCBoc",25.33533,51.44395],
+ ["حديقة الوعب العائلية","Al Waab Family Park","ChIJBdAdr4jaRT4RoSHexnOyyVU",25.25744,51.47785],
+ ["حديقة الثمامة الشرقية","Al Thumama Family Park East","ChIJY1PqmAHPRT4Re6hHjxuO00Y",25.23477,51.56111],
+ ["حديقة الثمامة الجنوبية","Al Thumama Family Park (South)","ChIJ69FDbVPORT4RGZzpT2SsQZ8",25.22763,51.55069],
+ ["حديقة روضة الحمامة","Rawdat Al Hamama Park","ChIJW99zQX7nRT4RGc6Ya32Y1rc",25.42456,51.44256],
+ ["حديقة الهلال الشمالية - لوسيل","Crescent Park - North","ChIJM4bej7nnRT4RGw9REQloVlY",25.43080,51.49412],
+ ["ممشى مارينا لوسيل","Lusail Marina Promenade","ChIJTYsv3xXnRT4RpW2wN35Tt84",25.39080,51.53042],
+ ["كورنيش مارينا لوسيل","Lusail Marina Corniche","ChIJY4pOQUTDRT4RZhIwLQLKTPw",25.38255,51.53226],
+ ["حديقة مجرى السيل","Majra Alsail Park","ChIJN_apOADpRT4RROsiRqPj2y4",25.42930,51.52728],
+ ["شاطئ كتارا","Katara Beach","ChIJcwYJjUbDRT4RjKydp76bgPo",25.35922,51.52766],
+ ["شاطئ اللقطيفية","Legtaifiya Beach","ChIJvTcXqIjDRT4RegvOrfNyxD8",25.37104,51.52792],
+ ["الحديقة العائلية بشاطئ الوكرة","Al Wakra Beach - Family Park","ChIJC9LIEQDLRT4R7bDflhGvSHA",25.17996,51.61293],
+ ["حديقة الغشام","Al Ghasham Public Park","ChIJCbJTxX3LRT4RXyy_4AVehjI",25.15894,51.60337],
+ ["حديقة عوينة","Owaina Public Park","ChIJX2Bt4gzMRT4R7yerk1O3Y2g",25.18347,51.59131],
+ ["حديقة بلازا الوكرة","Al Wakra Plaza Park","ChIJ7b4SZf_NRT4RPfCpEeXH2ps",25.15449,51.59662],
+ ["حديقة الخور العائلية","Al Khor Family Park & Zoo","ChIJOeaF0rf-RT4Ro5yjShPWskY",25.64941,51.42294],
+ ["حديقة سميسمة","Simaisma Park","ChIJr8wLL8z6RT4RH3Hqxa50IZ8",25.57440,51.48666],
+ ["شاطئ سميسمة","Semaisma Beach","ChIJqQ8JP8z6RT4RowwyMX85Yn4",25.57415,51.48793]
+].map(([name,en,pid,lat,lng])=>({id:pid,name,en,lat,lng,on:true,
+  url:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(en+' Qatar')}&query_place_id=${pid}`}));
+
+const LS = {
+  get(k,d){try{const v=localStorage.getItem('hadaiq_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('hadaiq_'+k,JSON.stringify(v))}catch(e){}}
+};
+const DEFAULT_ACTOR='crawlerbros~google-maps-popular-times';
+let parks = LS.get('parks', null) || DEFAULT_PARKS.map(p=>({...p}));
+let settings = Object.assign({token:'',actor:DEFAULT_ACTOR,cacheMin:10,home:null}, LS.get('settings',{}));
+let cache = LS.get('cache', null);   // {time, items:[...], ids:[...]}
+let here = null;                       // current location
+let sortMode = LS.get('sort','best');
+const $ = id=>document.getElementById(id);
+
+/* ---------- time in Qatar ---------- */
+function qatarNow(){
+  const f = new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Qatar',weekday:'long',hour:'numeric',hour12:false});
+  const parts = Object.fromEntries(f.formatToParts(new Date()).map(p=>[p.type,p.value]));
+  return {day:parts.weekday.toLowerCase(), hour:parseInt(parts.hour,10)%24};
+}
+
+/* ---------- distance ---------- */
+function km(a,b){
+  const R=6371,toR=x=>x*Math.PI/180;
+  const dLat=toR(b.lat-a.lat),dLng=toR(b.lng-a.lng);
+  const s=Math.sin(dLat/2)**2+Math.cos(toR(a.lat))*Math.cos(toR(b.lat))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(s));
+}
+function origin(){ return here || settings.home; }
+
+/* ---------- normalising actor output ---------- */
+const DAY_KEYS={mo:'monday',tu:'tuesday',we:'wednesday',th:'thursday',fr:'friday',sa:'saturday',su:'sunday'};
+function normHist(r){
+  // returns {monday:[{hour,busyness}],...} or null
+  if(r.popularTimes && typeof r.popularTimes==='object' && !Array.isArray(r.popularTimes)) return r.popularTimes;
+  const h = r.popularTimesHistogram;
+  if(h && typeof h==='object'){
+    const out={};
+    for(const k in h){
+      const day = DAY_KEYS[k.toLowerCase().slice(0,2)];
+      if(day && Array.isArray(h[k])) out[day]=h[k].map(x=>({hour:x.hour,busyness:x.occupancyPercent??x.busyness??0}));
+    }
+    return out;
+  }
+  return null;
+}
+function forecastNow(hist){
+  if(!hist) return null;
+  const {day,hour}=qatarNow();
+  const arr = hist[day]; if(!Array.isArray(arr)) return null;
+  const e = arr.find(x=>Number(x.hour)===hour);
+  return e ? Number(e.busyness) : (arr.length? 0 : null);
+}
+function liveInfo(r, fc){
+  const text = (r.liveBusyness || r.popularTimesLiveText || r.currentPopularity || '').toString();
+  const pct = (typeof r.popularTimesLivePercent==='number') ? r.popularTimesLivePercent
+            : (typeof r.current_popularity==='number' ? r.current_popularity : null);
+  const t = text.toLowerCase();
+  let score=null, ar='';
+  const base = fc ?? 40;
+  if(pct!=null){ score=pct; }
+  if(/as busy as it gets|very busy|ذروة|مزدحم جد/.test(t)){ score=score??95; ar='في ذروة زحمته'; }
+  else if(/busier than usual|more busy than usual|أكثر انشغال|أكثر ازدحام/.test(t)){ score=score??Math.min(100,Math.max(base*1.4,base+20)); ar='أزحم من المعتاد'; }
+  else if(/less busy than usual|not as busy as usual|أقل انشغال|أقل ازدحام/.test(t)){ score=score??Math.round(base*0.6); ar='أهدأ من المعتاد'; }
+  else if(/as busy as usual|usual|المعتاد/.test(t) && !/not busy|a little/.test(t)){ score=score??base; ar='مثل المعتاد'; }
+  else if(/a little busy|مزدحم قليل|مشغول قليل/.test(t)){ score=score??45; ar='مزدحم قليلًا'; }
+  else if(/not too busy|ليس مزدحم/.test(t)){ score=score??28; ar='ليس مزدحمًا كثيرًا'; }
+  else if(/not busy|غير مزدحم/.test(t)){ score=score??12; ar='غير مزدحم'; }
+  else if(/busy|مزدحم/.test(t)){ score=score??70; ar='مزدحم'; }
+  if(!ar && text) ar=text;
+  return {score: score==null?null:Math.round(score), text: ar, raw:text};
+}
+
+function matchResults(items){
+  // map each park id -> record
+  const map={};
+  const used=new Set();
+  const enabled = parks.filter(p=>p.on);
+  for(const r of items){
+    const loc = r.location || (r.lat!=null?{lat:r.lat,lng:r.lng}:null);
+    const url = (r.placeUrl||r.url||r.inputUrl||'');
+    let best=null,bd=1e9;
+    for(const p of enabled){
+      if(used.has(p.id)) continue;
+      if(url && (url.includes(p.id) || (p.url && url===p.url))){best=p;bd=0;break;}
+      if(loc && p.lat!=null){ const d=km(loc,p); if(d<bd){bd=d;best=p;} }
+    }
+    if(!best && r.businessName){
+      const n=(r.businessName||r.title||'').toLowerCase();
+      best = enabled.find(p=>!used.has(p.id) && (p.en||'').toLowerCase()===n) || null; bd=0;
+    }
+    if(best && bd<1.5){ map[best.id]=r; used.add(best.id); if(best.lat==null&&loc){best.lat=loc.lat;best.lng=loc.lng;} }
+  }
+  return map;
+}
+
+/* ---------- rendering ---------- */
+function level(s){
+  if(s==null) return {c:'var(--n)',hex:'#9ca3af',l:'لا بيانات'};
+  if(s<30) return {c:'var(--g)',hex:'#16a34a',l:'هادئة'};
+  if(s<55) return {c:'var(--y)',hex:'#eab308',l:'متوسطة'};
+  if(s<78) return {c:'var(--o)',hex:'#f97316',l:'مزدحمة'};
+  return {c:'var(--r)',hex:'#dc2626',l:'مزدحمة جدًا'};
+}
+let mapObj=null, layer=null;
+function initMap(){
+  mapObj = L.map('map',{zoomControl:true,attributionControl:true}).setView([25.32,51.50],10);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(mapObj);
+  layer = L.layerGroup().addTo(mapObj);
+}
+function render(){
+  const recs = cache ? matchResults(cache.items||[]) : {};
+  const o = origin();
+  const rows = parks.filter(p=>p.on).map(p=>{
+    const r = recs[p.id];
+    const hist = r?normHist(r):null;
+    const fc = forecastNow(hist);
+    const lv = r?liveInfo(r,fc):{score:null,text:''};
+    const crowd = lv.score!=null ? lv.score : fc;
+    const d = (o && p.lat!=null) ? km(o,p) : null;
+    const best = crowd==null ? null : crowd + (d!=null? Math.min(d,60)*2 : 0);
+    return {p,r,fc,lv,crowd,d,best};
+  });
+  const key = {best:x=>x.best, crowd:x=>x.crowd, dist:x=>x.d}[sortMode];
+  rows.sort((a,b)=>{
+    const ka=key(a),kb=key(b);
+    if(ka==null&&kb==null) return (a.d??999)-(b.d??999);
+    if(ka==null) return 1; if(kb==null) return -1;
+    return ka-kb;
+  });
+  const list=$('list'); list.innerHTML='';
+  if(!cache){
+    list.innerHTML='<div class="empty">اضغط «حدّث الزحمة الآن» لجلب الزحمة الحالية لكل الحدائق.<br>'+(settings.token?'':'<b>أولًا:</b> ضع رمز Apify في الإعدادات بالأسفل.')+'</div>';
+  }
+  rows.forEach((x,i)=>{
+    const L_=level(x.crowd);
+    const el=document.createElement('a');
+    el.className='go'; el.href=x.p.url; el.target='_blank'; el.rel='noopener';
+    const dist = x.d!=null ? `🚗 ${x.d<10?x.d.toFixed(1):Math.round(x.d)} كم · نحو ${Math.max(3,Math.round(x.d*1.3/45*60+3))} د` : '';
+    const fcTxt = x.fc!=null ? `المعتاد الآن: ${x.fc}%` : '';
+    const live = x.lv.text ? `<div class="live"><span class="tag">مباشر</span>${x.lv.text}</div>`
+               : (cache && x.r && x.fc!=null ? '<div class="live" style="color:var(--muted)">لا قراءة مباشرة، المعروض توقّع الساعة المعتاد</div>'
+               : (cache && !x.r ? '<div class="live" style="color:var(--muted)">لم تُرجع Google بيانات زحمة لهذه الحديقة</div>' : ''));
+    el.innerHTML = `<div class="park">
+      <div class="rank">${i+1}</div>
+      <div><div class="pname">${x.p.name}</div>
+        <div class="meta">${dist?`<span>${dist}</span>`:''}${fcTxt?`<span>${fcTxt}</span>`:''}</div>${live}</div>
+      <div class="meterbox"><div class="meter" style="background:${L_.c}">${x.crowd!=null?x.crowd+'%':'—'}</div><div class="mlabel">${L_.l}</div></div>
+    </div>`;
+    list.appendChild(el);
+  });
+  // map
+  if(layer){
+    layer.clearLayers();
+    const pts=[];
+    rows.forEach((x,i)=>{
+      if(x.p.lat==null) return;
+      const lv=level(x.crowd);
+      L.circleMarker([x.p.lat,x.p.lng],{radius:10,color:'#fff',weight:2,fillColor:lv.hex,fillOpacity:.95})
+        .bindPopup(`<b>${i+1}. ${x.p.name}</b><br>${lv.l}${x.crowd!=null?' ('+x.crowd+'%)':''}${x.lv.text?'<br>مباشر: '+x.lv.text:''}<br><a href="${x.p.url}" target="_blank">افتح في الخرائط</a>`)
+        .addTo(layer);
+      pts.push([x.p.lat,x.p.lng]);
+    });
+    if(o){ L.circleMarker([o.lat,o.lng],{radius:7,color:'#fff',weight:2,fillColor:'#2563eb',fillOpacity:1}).bindPopup(here?'موقعك الحالي':'البيت').addTo(layer); }
+    if(pts.length && !render._fitted){ mapObj.fitBounds(pts,{padding:[20,20]}); render._fitted=true; }
+  }
+  updateStatus();
+}
+function ago(t){
+  const m=Math.round((Date.now()-t)/60000);
+  if(m<1) return 'الآن'; if(m===1) return 'منذ دقيقة'; if(m===2) return 'منذ دقيقتين';
+  if(m<11) return `منذ ${m} دقائق`; if(m<60) return `منذ ${m} دقيقة`;
+  const h=Math.round(m/60); return h===1?'منذ ساعة':h===2?'منذ ساعتين':`منذ ${h} ساعات`;
+}
+let busy=false;
+function updateStatus(msg){
+  if(busy && !msg) return;
+  const n=parks.filter(p=>p.on).length;
+  if(msg){ $('status').innerHTML=msg; return; }
+  let s='';
+  if(cache) s+=`آخر تحديث: <b>${ago(cache.time)}</b>. `;
+  s+=`${n} حديقة · تكلفة التحديث نحو ${(n*0.3).toFixed(0)} سنتًا (${n} نتيجة)`;
+  if(!origin()) s+=' · <span class="err">حدد موقعك لحساب المسافة</span>';
+  $('status').innerHTML=s;
+}
+
+/* ---------- Apify ---------- */
+const API='https://api.apify.com/v2';
+async function api(path,opts={}){
+  const sep = path.includes('?')?'&':'?';
+  const res = await fetch(API+path+sep+'token='+encodeURIComponent(settings.token),opts);
+  const txt = await res.text();
+  let j=null; try{j=JSON.parse(txt)}catch(e){}
+  if(!res.ok){ const m=j&&j.error?(j.error.message||j.error.type):txt.slice(0,200); throw new Error(`${res.status}: ${m}`); }
+  return j;
+}
+function buildInput(urls){
+  const a = settings.actor.toLowerCase();
+  if(a.includes('compass') || a.includes('crawler-google-places')){
+    return {startUrls:urls.map(u=>({url:u})),maxCrawledPlacesPerSearch:1,language:'en',maxReviews:0,maxImages:0,scrapePlaceDetailPage:true};
+  }
+  return {placeUrls:urls};
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function refresh(force){
+  if(busy) return;
+  if(!settings.token){ $('settings').open=true; $('token').focus(); updateStatus('<span class="err">ضع رمز Apify في الإعدادات أولًا.</span>'); return; }
+  const enabled=parks.filter(p=>p.on);
+  if(!enabled.length){ updateStatus('<span class="err">لا توجد حدائق مفعّلة في القائمة.</span>'); return; }
+  const fresh = cache && (Date.now()-cache.time) < settings.cacheMin*60000;
+  if(fresh && !force){
+    updateStatus(`النتيجة الحالية حديثة (${ago(cache.time)})، فلم أجلب بيانات جديدة توفيرًا للتكلفة. <a href="#" id="forceLink">اجلب الآن على أي حال</a>`);
+    $('forceLink').onclick=e=>{e.preventDefault();refresh(true)};
+    return;
+  }
+  busy=true; $('btnRefresh').disabled=true; $('prog').style.display='block';
+  try{
+    let run = LS.get('pendingRun',null);
+    if(!run || Date.now()-run.started>20*60000){
+      updateStatus(`جارٍ بدء الجلب لـ ${enabled.length} حديقة…`);
+      const r = await api(`/acts/${encodeURIComponent(settings.actor)}/runs`,{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(buildInput(enabled.map(p=>p.url)))});
+      run={id:r.data.id,ds:r.data.defaultDatasetId,started:Date.now()};
+      LS.set('pendingRun',run);
+    }
+    let status='RUNNING', items=[];
+    while(true){
+      const st = await api(`/actor-runs/${run.id}`);
+      status = st.data.status;
+      const it = await api(`/datasets/${run.ds}/items?clean=true&format=json`);
+      items = Array.isArray(it)?it:[];
+      const secs=Math.round((Date.now()-run.started)/1000);
+      updateStatus(`جارٍ قراءة الزحمة من خرائط Google… <b>${items.length}</b> من ${enabled.length} (${secs} ث)`);
+      if(items.length){ cache={time:Date.now(),items,partial:true}; render(); }
+      if(['SUCCEEDED','FAILED','ABORTED','TIMED-OUT','TIMING-OUT','ABORTING'].includes(status)) break;
+      await sleep(5000);
+    }
+    LS.set('pendingRun',null);
+    if(status!=='SUCCEEDED' && !items.length) throw new Error('انتهى التشغيل بحالة '+status);
+    cache={time:Date.now(),items};
+    LS.set('cache',cache);
+    busy=false; render();
+    if(status!=='SUCCEEDED') updateStatus(`<span class="err">انتهى الجلب بحالة ${status}، والمعروض ما وصل فقط.</span>`);
+  }catch(e){
+    console.error(e);
+    busy=false;
+    if(/401|403|token/i.test(e.message)) LS.set('pendingRun',null);
+    updateStatus(`<span class="err">تعذّر الجلب: ${e.message}</span>`);
+  }finally{
+    busy=false; $('btnRefresh').disabled=false; $('prog').style.display='none';
+  }
+}
+
+/* ---------- location ---------- */
+function getLoc(){
+  return new Promise((res,rej)=>{
+    if(!navigator.geolocation) return rej(new Error('المتصفح لا يدعم تحديد الموقع'));
+    navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lng:p.coords.longitude}),
+      e=>rej(new Error('لم يُسمح بتحديد الموقع')),{enableHighAccuracy:false,timeout:15000,maximumAge:300000});
+  });
+}
+
+/* ---------- settings & parks UI ---------- */
+function fillSettings(){
+  $('token').value=settings.token||''; $('actor').value=settings.actor||DEFAULT_ACTOR; $('cacheMin').value=settings.cacheMin;
+  $('homeInfo').textContent = settings.home ? `محفوظ: ${settings.home.lat.toFixed(4)}, ${settings.home.lng.toFixed(4)}` : 'غير محدد بعد. اضغط الزر وأنت في البيت.';
+}
+function saveSettings(){
+  settings.token=$('token').value.trim();
+  settings.actor=$('actor').value.trim()||DEFAULT_ACTOR;
+  const c=parseInt($('cacheMin').value,10); settings.cacheMin=isNaN(c)?10:Math.max(0,c);
+  LS.set('settings',settings); $('saved').textContent='✓ حُفظ'; setTimeout(()=>$('saved').textContent='',2000);
+  render();
+}
+function renderParks(){
+  $('pcount').textContent = `${parks.filter(p=>p.on).length} من ${parks.length}`;
+  const box=$('plist'); box.innerHTML='';
+  parks.forEach((p,i)=>{
+    const d=document.createElement('div'); d.className='pitem';
+    d.innerHTML=`<input type="checkbox" ${p.on?'checked':''}><span>${p.name}</span><button>حذف</button>`;
+    d.querySelector('input').onchange=e=>{p.on=e.target.checked;LS.set('parks',parks);renderParks();render();};
+    d.querySelector('button').onclick=()=>{ if(confirm('حذف '+p.name+'؟')){parks.splice(i,1);LS.set('parks',parks);renderParks();render();} };
+    box.appendChild(d);
+  });
+}
+function coordsFromUrl(u){
+  let m=u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/); if(m) return {lat:+m[1],lng:+m[2]};
+  m=u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/); if(m) return {lat:+m[1],lng:+m[2]};
+  m=u.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/); if(m) return {lat:+m[1],lng:+m[2]};
+  return null;
+}
+
+$('btnRefresh').onclick=()=>refresh(false);
+$('btnLoc').onclick=async()=>{
+  updateStatus('جارٍ تحديد موقعك…');
+  try{ here=await getLoc(); render._fitted=false; render(); }catch(e){ updateStatus('<span class="err">'+e.message+'</span>'); }
+};
+$('btnSetHome').onclick=async()=>{
+  try{ settings.home=await getLoc(); LS.set('settings',settings); fillSettings(); render(); }catch(e){ alert(e.message); }
+};
+$('btnClearHome').onclick=()=>{settings.home=null;LS.set('settings',settings);fillSettings();render();};
+$('btnSave').onclick=saveSettings;
+$('btnAdd').onclick=()=>{
+  const name=$('newName').value.trim(), url=$('newUrl').value.trim();
+  if(!name||!/^https?:\/\//.test(url)){ alert('اكتب الاسم والصق رابطًا صحيحًا من خرائط Google'); return; }
+  const c=coordsFromUrl(url);
+  parks.push({id:'u'+Date.now(),name,en:name,url,lat:c?c.lat:null,lng:c?c.lng:null,on:true});
+  LS.set('parks',parks); $('newName').value=''; $('newUrl').value=''; renderParks(); render();
+};
+$('btnReset').onclick=()=>{ if(confirm('استعادة القائمة الأصلية (30 حديقة)؟ ستُحذف إضافاتك.')){ parks=DEFAULT_PARKS.map(p=>({...p})); LS.set('parks',parks); renderParks(); render(); } };
+document.querySelectorAll('#sort button').forEach(b=>{
+  b.classList.toggle('on',b.dataset.s===sortMode);
+  b.onclick=()=>{sortMode=b.dataset.s;LS.set('sort',sortMode);document.querySelectorAll('#sort button').forEach(x=>x.classList.toggle('on',x===b));render();};
+});
+
+try{ initMap(); }catch(e){ $('map').style.display='none'; }
+fillSettings(); renderParks(); render();
+if(!settings.token) $('settings').open=true;
+if(LS.get('pendingRun',null)) refresh(true);              // resume an unfinished fetch
+getLoc().then(p=>{here=p;render();}).catch(()=>{});      // try current location quietly
+</script>
+</body>
+</html>
