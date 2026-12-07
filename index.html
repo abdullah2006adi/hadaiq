@@ -185,6 +185,7 @@ main{padding:20px clamp(14px,2.2vw,32px) 40px}
 .list .park{display:grid!important;grid-template-columns:28px minmax(0,1fr) 62px 58px;gap:9px!important;padding:10px 12px!important;min-height:54px!important}
 .list .park .rank{width:28px;height:28px;font-size:13.5px}
 .list .park .track{width:62px;height:10px!important}
+.xcat{font-size:13px;margin-left:5px}
 .park .dist{font-size:14.5px;font-weight:600;color:var(--ink2);white-space:nowrap;text-align:left}
 .park .dist bdi{font-weight:700;color:var(--ink)}
 /* info popover */
@@ -366,7 +367,7 @@ input.rtl{direction:rtl;text-align:right}
       <div class="plist" id="plist"></div>
     </details>
   </section>
-  <div class="ver">الإصدار ١٩</div>
+  <div class="ver">الإصدار ٢٠</div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -594,11 +595,11 @@ function liveInfo(r, fc){
   return {score: score==null?null:Math.round(score), text: ar, raw:text};
 }
 
-function matchResults(items){
+function matchResults(items,list){
   // map each park id -> record
   const map={};
   const used=new Set();
-  const enabled = parks.filter(p=>p.on);
+  const enabled = (list||parks).filter(p=>p.on);
   for(const r of items){
     const loc = r.location || (r.lat!=null?{lat:r.lat,lng:r.lng}:null);
     const url = (r.placeUrl||r.url||r.inputUrl||'');
@@ -924,7 +925,8 @@ function setQuery(v){
   const n1=normAr(raw);
   const conv = /[a-z\[\];',.\/`]/i.test(raw) ? normAr(toArabicKeys(raw)) : null;
   const hay=p=>normAr(p.name)+' '+normAr(p.en||'');
-  const all=parks.filter(p=>p.on);
+  const oc=cat==='parks'?'malls':'parks';
+  const all=parks.filter(p=>p.on).concat((LS.get(oc==='parks'?'parks':'m_parks',null)||CATS[oc].defaults()).filter(p=>p.on));
   const hit1=all.filter(p=>hay(p).includes(n1)).length;
   const hit2=conv?all.filter(p=>hay(p).includes(conv)).length:0;
   let terms=[n1];
@@ -969,10 +971,16 @@ function renderCrit(){
 }
 
 function render(){
-  const recs = cache ? matchResults(cache.items||[]) : {};
+  // the search box covers the whole site: while searching, places from the other tab are included too
+  const other = cat==='parks'?'malls':'parks';
+  const srcs=[{c:cat,list:parks,cache}];
+  if(qState.terms.length){
+    const ok=other==='parks'?'parks':'m_parks', ck=other==='parks'?'cache':'m_cache';
+    srcs.push({c:other,list:LS.get(ok,null)||CATS[other].defaults(),cache:LS.get(ck,null)});
+  }
   const o = origin();
   const now=new Date();
-  let rows = parks.filter(p=>p.on).map(p=>{
+  let rows = srcs.flatMap(S=>{ const recs = S.cache ? matchResults(S.cache.items||[],S.list) : {}; return S.list.filter(p=>p.on).map(p=>{
     const r = recs[p.id];
     const hist = r?normHist(r):null;
     const fc = forecastNow(hist);
@@ -997,8 +1005,8 @@ function render(){
     const rb = rating!=null ? (nrev*rating + 30*4.3)/(nrev+30) : null;
     const iv = hoursIntervals(r);
     const oiNow = openInfo(iv,now), oiArr = openInfo(iv,arriveAt);
-    return {p,r,fc,lv,crowd,d,travel,arriveAt,arr,rating,nrev,rb,oiNow,oiArr};
-  });
+    return {p,r,fc,lv,crowd,d,travel,arriveAt,arr,rating,nrev,rb,oiNow,oiArr,c:S.c};
+  }); });
   const F=settings.filt||{};
   if(F.lv && F.lv.length) rows = rows.filter(x=>F.lv.includes(level(x.crowd).k));
   if(F.near) rows = rows.filter(x=>x.d!=null && x.d<=10);
@@ -1032,7 +1040,7 @@ function render(){
     el.onmouseenter=()=>hoverPlace(i,true); el.onmouseleave=()=>hoverPlace(i,false);
     el.onclick=e=>openPop(i,e);
     const dist = x.d!=null ? `<span class="dist">🚗 <bdi>${x.d<10?x.d.toFixed(1):Math.round(x.d)}</bdi> كم</span>` : '';
-    el.innerHTML = `<div class="park"><span class="rank">${i+1}</span><span class="pname" title="${x.p.name}">${x.p.name}</span>${crowdBar(x)}${dist}</div>`;
+    el.innerHTML = `<div class="park"><span class="rank">${i+1}</span><span class="pname" title="${x.p.name}">${x.c!==cat?`<span class="xcat">${x.c==='parks'?'🌳':'🛍️'}</span>`:''}${x.p.name}</span>${crowdBar(x)}${dist}</div>`;
     list.appendChild(el);
   });
   if(cache && !rows.length) list.innerHTML='<div class="empty">لا توجد نتائج مطابقة.</div>';
