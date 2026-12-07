@@ -149,18 +149,59 @@ main{padding:20px clamp(14px,2.2vw,32px) 40px}
 .opt{border-radius:999px;padding:6px 14px;font-weight:600;font-size:13px;background:linear-gradient(180deg,#fff,#f4f6fc);box-shadow:var(--clay-sm);transition:.2s}
 .opt.on{background:var(--grad);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 18px -8px rgba(106,140,255,.7)}
 
+/* filters + search */
+.filt{margin-top:20px;padding:10px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(255,255,255,.78)}
+.srch{display:flex;align-items:center;gap:6px;background:rgba(244,246,252,.95);border-radius:999px;padding:4px 12px;box-shadow:inset 0 2px 4px rgba(60,72,140,.08);min-width:230px;flex:0 1 280px}
+.srch svg{width:17px;height:17px;color:var(--ink3);flex:0 0 17px}
+.srch input{border:0!important;background:transparent!important;box-shadow:none!important;padding:7px 2px!important;font-size:14.5px!important}
+.srch button{color:var(--ink3);font-size:12px;padding:2px 4px;visibility:hidden}
+.srch.has button{visibility:visible}
+.fchips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.fchips button{display:flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;font-weight:600;font-size:13px;background:linear-gradient(180deg,#fff,#f4f6fc);box-shadow:var(--clay-sm);transition:.15s}
+.fchips button i{width:9px;height:9px;border-radius:50%}
+.fchips button.on{background:var(--grad);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 18px -8px rgba(106,140,255,.7)}
+.fchips .sep{width:1px;height:22px;background:var(--line2);margin:0 4px}
+.qhint{flex-basis:100%;font-size:13px;color:var(--ink2);display:none;padding:0 6px}
+.qhint.show{display:block}
+.qhint b{color:#4f7fe0;cursor:pointer;text-decoration:underline}
+.tool{margin-top:12px!important}
+.chip{touch-action:none;padding:8px 14px 8px 12px!important;font-size:13.5px!important}
+.chip.dragging{z-index:5;position:relative;box-shadow:0 16px 30px -10px rgba(60,72,140,.5)!important;cursor:grabbing;transition:none!important}
+.chip.sortable-fallback{opacity:.95!important}
+
 /* results */
 .sechead{display:flex;align-items:baseline;gap:10px;margin:24px 4px 12px}
 .sechead h2{margin:0;font-family:var(--display);font-size:20px;font-weight:700}
-.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}
-@media (max-width:1100px){.list{grid-template-columns:1fr}}
-.list>a{display:block;min-width:0;text-decoration:none;perspective:900px}
+.list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px}
+@media (max-width:1500px){.list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1100px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.list{grid-template-columns:1fr}}
+.list>.it{display:block;min-width:0;perspective:900px;cursor:pointer;user-select:none}
 .list .empty{grid-column:1/-1;text-align:center;color:var(--ink2);padding:34px;border:1.5px dashed var(--line2);border-radius:var(--r-lg);background:rgba(255,255,255,.55)}
 .park{background:rgba(255,255,255,.74);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.9);border-radius:var(--r-md);padding:8px 10px;display:flex;gap:10px;align-items:center;min-height:52px;box-shadow:var(--clay-sm);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
-.list>a:hover .park{transform:rotateX(7deg) translateY(-3px) translateZ(10px);box-shadow:inset 0 1px 0 #fff,0 22px 34px -18px rgba(60,72,140,.4)}
+.list>.it:hover .park,.list>.it.sel .park{transform:rotateX(7deg) translateY(-3px) translateZ(10px);box-shadow:inset 0 1px 0 #fff,0 22px 34px -18px rgba(60,72,140,.4)}
 .rank{flex:0 0 26px;height:26px;border-radius:9px;background:linear-gradient(180deg,#fff,#eef2fa);box-shadow:inset 0 -2px 0 rgba(120,135,180,.15);display:grid;place-items:center;font-weight:700;font-size:12.5px;color:var(--ink2)}
-.list>a:nth-child(-n+3) .rank{background:var(--grad);color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.1),inset 0 2px 0 rgba(255,255,255,.35)}
-.pname{font-weight:600;font-size:14.5px;flex:1 1 0;min-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list>.it:nth-child(-n+3) .rank{background:var(--grad);color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.1),inset 0 2px 0 rgba(255,255,255,.35)}
+.pname{font-weight:600;font-size:16px;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.park{gap:9px!important;padding:9px 11px!important;min-height:50px!important}
+.park .track{flex:0 0 74px!important;height:9px!important}
+.park .dist{margin-inline-start:auto;flex:0 0 auto;font-size:13.5px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.park .dist bdi{font-weight:700;color:var(--ink)}
+/* info popover */
+.pop{position:fixed;z-index:60;width:330px;max-width:calc(100vw - 20px);background:rgba(255,255,255,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid #fff;border-radius:20px;box-shadow:0 30px 60px -20px rgba(40,52,120,.45),0 8px 18px -8px rgba(40,52,120,.2);padding:16px;animation:popin .18s cubic-bezier(.2,.8,.2,1);transform-origin:top right}
+@keyframes popin{from{opacity:0;transform:scale(.92) translateY(-6px)}}
+.pop h4{margin:0 0 10px;font-family:var(--display);font-size:17px;font-weight:700;line-height:1.35}
+.pop .bigc{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.pop .bigc .c.crowd{font-size:15px;padding:5px 12px}
+.pop .bigc .lt{font-size:13px;color:var(--ink2);font-weight:600}
+.pop .track{flex:none!important;width:100%;height:11px!important;margin-bottom:12px}
+.pop dl{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;margin:0 0 14px;font-size:13.5px}
+.pop dt{color:var(--ink3);font-weight:600}
+.pop dd{margin:0;font-weight:600}
+.pop .acts{display:flex;gap:8px}
+.pop .acts a,.pop .acts button{flex:1;white-space:nowrap;text-align:center;text-decoration:none;font-weight:700;font-size:13px;padding:10px;border-radius:12px}
+.pop .acts a{background:var(--grad);color:#fff;box-shadow:0 8px 18px -8px rgba(106,140,255,.7)}
+.pop .acts button{background:linear-gradient(180deg,#fff,#f1f4fb);box-shadow:var(--clay-sm)}
 .track{display:block;align-self:center;position:relative;flex:0 0 100px;height:10px;background:#edf0f7;border-radius:3px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(60,72,140,.12)}
 .track i{position:absolute;top:0;bottom:0;right:0;border-radius:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.08)}
 .track .u{background:linear-gradient(180deg,#a5b4d6,#7f8fb8)}
@@ -257,12 +298,32 @@ input.rtl{direction:rtl;text-align:right}
     </aside>
   </section>
 
+  <div class="card filt" id="filt">
+    <div class="srch">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="text" id="q" class="rtl" placeholder="ابحث بالاسم…" autocomplete="off" spellcheck="false">
+      <button type="button" id="qx" title="مسح">✕</button>
+    </div>
+    <div class="fchips" id="fchips">
+      <button data-f="all">الجميع</button>
+      <button data-f="q"><i style="background:var(--qg)"></i>هادئة</button>
+      <button data-f="m"><i style="background:var(--mg)"></i>متوسطة</button>
+      <button data-f="b"><i style="background:var(--bg_)"></i>مزدحمة</button>
+      <button data-f="v"><i style="background:var(--vg)"></i>مزدحمة جدًا</button>
+      <button data-f="n"><i style="background:var(--ng)"></i>لا بيانات</button>
+      <span class="sep"></span>
+      <button data-f="near">🚗 10 كم وأقل</button>
+      <button data-f="top">⭐ تقييم عالٍ</button>
+      <button data-f="open">🕒 مفتوحة الآن</button>
+    </div>
+    <div class="qhint" id="qhint"></div>
+  </div>
+
   <div class="card tool" id="crit">
     <span class="lbl" title="اسحب البنود لتغيير الأولوية">رتّب حسب</span>
     <div class="chips" id="chips"></div>
     <div class="opts">
       <button type="button" class="opt" id="optSuggest">✦ مقترح</button>
-      <button type="button" class="opt" id="optOpen">مفتوحة الآن فقط</button>
     </div>
   </div>
 
@@ -305,7 +366,7 @@ input.rtl{direction:rtl;text-align:right}
       <div class="plist" id="plist"></div>
     </details>
   </section>
-  <div class="ver">الإصدار ١٧</div>
+  <div class="ver">الإصدار ١٨</div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -807,13 +868,107 @@ function suggestedScore(x){
   if(x.oiArr){ if(!x.oiArr.open) s+=1000; else if(x.oiArr.closesIn<60) s+=30; }
   return s;
 }
+function crowdBar(x){
+  const U=x.fc, N=x.crowd;
+  if(U==null && N==null) return '<span class="track nodata" title="لا بيانات زحمة"></span>';
+  const u=U??N, n=N??U;
+  const SL='#8f9cc4', RD='#f43f5e', GR='#34d399';
+  const w=Math.max(2,Math.min(100,Math.max(u,n)));
+  let g;
+  if(n>u){ const k=u/n*100; g=`linear-gradient(to left, ${SL} 0%, ${SL} ${Math.max(0,k-12)}%, ${RD} ${Math.min(100,k+12)}%, ${RD} 100%)`; }
+  else if(n<u){ const k=n/u*100; g=`linear-gradient(to left, ${GR} 0%, ${GR} ${Math.max(0,k-12)}%, ${SL} ${Math.min(100,k+12)}%, ${SL} 100%)`; }
+  else g=SL;
+  return `<span class="track"><i style="width:${w}%;background:${g}"></i></span>`;
+}
+let lastRowsList=[], popEl=null;
+function closePop(){ if(popEl){ popEl.remove(); popEl=null; document.querySelectorAll('.it.sel').forEach(e=>e.classList.remove('sel')); } }
+function openPop(i,e){
+  e.stopPropagation();
+  const same = popEl && popEl.dataset.i==i; closePop(); if(same) return;
+  const x=lastRowsList[i]; if(!x) return;
+  const L_=level(x.crowd), pc=v=>`<bdi dir="ltr">${v}%</bdi>`;
+  const rows=[];
+  if(x.fc!=null) rows.push(['المعتاد الآن',pc(x.fc)]);
+  if(x.arr!=null) rows.push(['عند وصولك',`${pc(x.arr)} <span class="muted">(${clock(qParts(x.arriveAt).hour*60+qParts(x.arriveAt).min)})</span>`]);
+  if(x.d!=null) rows.push(['المسافة',`<bdi>${x.d<10?x.d.toFixed(1):Math.round(x.d)}</bdi> كم · نحو ${x.travel} دقيقة`]);
+  if(x.rating!=null) rows.push(['التقييم',`⭐ ${x.rating.toFixed(1)} <span class="muted">(${x.nrev.toLocaleString('en')} مراجعة)</span>`]);
+  if(x.p.area) rows.push(['المساحة',fmtArea(x.p.area)]);
+  if(x.oiNow) rows.push(['الدوام', !x.oiNow.open ? `<span style="color:#e11d48">مغلقة${x.oiNow.opensAt!=null?' · تفتح '+clock(x.oiNow.opensAt):''}</span>` : (x.oiNow.closesIn>=1440?'مفتوحة 24 ساعة':`مفتوحة حتى ${clock(x.oiNow.closeAt)}`)]);
+  const trend=(x.fc!=null&&x.crowd!=null&&x.crowd!==x.fc)?(x.crowd>x.fc?'▲ أزحم من المعتاد':'▼ أهدأ من المعتاد'):'';
+  popEl=document.createElement('div'); popEl.className='pop'; popEl.dataset.i=i;
+  popEl.innerHTML=`<h4>${x.p.name}</h4>
+    <div class="bigc"><span class="c crowd" style="background:${L_.c}">${x.crowd!=null?pc(x.crowd):'—'}</span><span class="lt">${L_.l}${x.lv.text?' · '+x.lv.text:(trend?' · '+trend:'')}</span></div>
+    ${crowdBar(x)}
+    <dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    <div class="acts"><a href="${x.p.url}" target="_blank" rel="noopener">افتح في خرائط Google</a><button type="button" id="popMap">📍 على الخريطة</button></div>`;
+  document.body.appendChild(popEl);
+  const r=popEl.getBoundingClientRect(), W=innerWidth, H=innerHeight;
+  let left=e.clientX-r.width+14, top=e.clientY+12;
+  if(left<10) left=Math.min(e.clientX-14,W-r.width-10);
+  if(top+r.height>H-10) top=Math.max(10,e.clientY-r.height-12);
+  popEl.style.left=Math.max(10,left)+'px'; popEl.style.top=top+'px';
+  popEl.onclick=ev=>ev.stopPropagation();
+  $('popMap').onclick=()=>{ closePop(); if(mapObj && x.p.lat!=null){ $('map').scrollIntoView({behavior:'smooth',block:'center'}); mapObj.flyTo({center:[x.p.lng,x.p.lat],zoom:14,pitch:58,duration:1400}); hoverPlace(i,true); setTimeout(()=>hoverPlace(i,false),3000);} };
+  e.currentTarget.classList.add('sel');
+}
+document.addEventListener('click',closePop);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closePop(); });
+addEventListener('scroll',()=>{ if(popEl) closePop(); },{passive:true});
+
+/* search: Arabic-aware, and fixes text typed with the English keyboard layout by mistake */
+const EN2AR={q:'ض',w:'ص',e:'ث',r:'ق',t:'ف',y:'غ',u:'ع',i:'ه',o:'خ',p:'ح','[':'ج',']':'د',a:'ش',s:'س',d:'ي',f:'ب',g:'ل',h:'ا',j:'ت',k:'ن',l:'م',';':'ك',"'":'ط',z:'ئ',x:'ء',c:'ؤ',v:'ر',b:'لا',n:'ى',m:'ة',',':'و','.':'ز','/':'ظ','`':'ذ'};
+const toArabicKeys=t=>[...t.toLowerCase()].map(ch=>EN2AR[ch]??ch).join('');
+const normAr=t=>(t||'').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/\s+/g,' ').trim();
+const qState={terms:[],match:()=>true};
+function setQuery(v){
+  const raw=v.trim(); $('q').parentElement.classList.toggle('has',!!raw);
+  const hint=$('qhint'); hint.classList.remove('show'); hint.innerHTML='';
+  if(!raw){ qState.terms=[]; render(); return; }
+  const n1=normAr(raw);
+  const conv = /[a-z\[\];',.\/`]/i.test(raw) ? normAr(toArabicKeys(raw)) : null;
+  const hay=p=>normAr(p.name)+' '+normAr(p.en||'');
+  const all=parks.filter(p=>p.on);
+  const hit1=all.filter(p=>hay(p).includes(n1)).length;
+  const hit2=conv?all.filter(p=>hay(p).includes(conv)).length:0;
+  let terms=[n1];
+  if(conv && hit2>0){
+    if(hit1===0){ terms=[conv]; hint.innerHTML=`لوحة المفاتيح كانت على الإنجليزية، فبحثت عن «<b>${toArabicKeys(raw)}</b>»`; }
+    else { terms=[n1,conv]; hint.innerHTML=`هل تقصد «<b id="qfix">${toArabicKeys(raw)}</b>»؟`; }
+    hint.classList.add('show');
+    const fx=$('qfix'); if(fx) fx.onclick=()=>{ $('q').value=toArabicKeys(raw); setQuery($('q').value); };
+  }
+  qState.terms=terms; qState.match=p=>terms.some(t=>hay(p).includes(t));
+  render();
+}
+$('q').addEventListener('input',e=>setQuery(e.target.value));
+$('qx').onclick=()=>{ $('q').value=''; setQuery(''); $('q').focus(); };
+
+/* filters */
+function renderFilt(){
+  const F=settings.filt||{lv:[]};
+  document.querySelectorAll('#fchips button').forEach(b=>{
+    const f=b.dataset.f;
+    b.classList.toggle('on', f==='all' ? !(F.lv&&F.lv.length) : ['near','top','open'].includes(f) ? !!F[f] : (F.lv||[]).includes(f));
+  });
+}
+document.querySelectorAll('#fchips button').forEach(b=>b.onclick=()=>{
+  const F=settings.filt=Object.assign({lv:[]},settings.filt||{}); const f=b.dataset.f;
+  if(f==='all') F.lv=[];
+  else if(['near','top','open'].includes(f)) F[f]=!F[f];
+  else F.lv = F.lv.includes(f) ? F.lv.filter(x=>x!==f) : F.lv.concat(f);
+  LS.set('settings',settings); renderFilt(); render();
+});
+
+let critSig='', dragging=false;
 function renderCrit(){
   const box=$('chips'); if(!box) return;
-  box.innerHTML='';
-  critOrder().forEach((k,i)=>{ const d=document.createElement('div'); d.className='chip'; d.dataset.k=k; d.innerHTML=`<span class="n">${i+1}</span>${CRITERIA[k].label}`; box.appendChild(d); });
   box.classList.toggle('off',!!settings.suggest);
   $('optSuggest').classList.toggle('on',!!settings.suggest);
-  $('optOpen').classList.toggle('on',!!settings.openOnly);
+  renderFilt();
+  const sig=critOrder().join(',');
+  if(dragging || sig===critSig) return;          // never rebuild the chips while (or right after) they are dragged
+  critSig=sig; box.innerHTML='';
+  critOrder().forEach((k,i)=>{ const d=document.createElement('div'); d.className='chip'; d.dataset.k=k; d.title='اسحبه لتغيير ترتيبه، أو اضغطه ليصبح الأول'; d.innerHTML=`<span class="n">${i+1}</span>${CRITERIA[k].label}`; box.appendChild(d); });
 }
 
 function render(){
@@ -847,7 +1002,12 @@ function render(){
     const oiNow = openInfo(iv,now), oiArr = openInfo(iv,arriveAt);
     return {p,r,fc,lv,crowd,d,travel,arriveAt,arr,rating,nrev,rb,oiNow,oiArr};
   });
-  if(settings.openOnly) rows = rows.filter(x=>!x.oiNow || x.oiNow.open);
+  const F=settings.filt||{};
+  if(F.lv && F.lv.length) rows = rows.filter(x=>F.lv.includes(level(x.crowd).k));
+  if(F.near) rows = rows.filter(x=>x.d!=null && x.d<=10);
+  if(F.top)  rows = rows.filter(x=>x.rating!=null && x.rating>=4.5);
+  if(F.open) rows = rows.filter(x=>!x.oiNow || x.oiNow.open);
+  if(qState.terms.length) rows = rows.filter(x=>qState.match(x.p));
   rows.forEach(x=>x.sc=suggestedScore(x));
   if(settings.suggest){
     rows.sort((a,b)=>a.sc-b.sc);
@@ -868,49 +1028,17 @@ function render(){
   if(!cache){
     list.innerHTML='<div class="empty">اضغط «حدّث الزحمة الآن» لجلب الزحمة الحالية.<br>'+(settings.token?'':'<b>أولًا:</b> ضع رمز Apify في الإعدادات بالأسفل.')+'</div>';
   }
+  lastRowsList=rows;
   rows.forEach((x,i)=>{
-    const L_=level(x.crowd);
-    const el=document.createElement('a');
-    el.className='go'; el.href=x.p.url; el.target='_blank'; el.rel='noopener';
+    const el=document.createElement('div');
+    el.className='it'; el.dataset.i=i;
     el.onmouseenter=()=>hoverPlace(i,true); el.onmouseleave=()=>hoverPlace(i,false);
-    const pc=v=>`<bdi dir="ltr">${v}%</bdi>`;
-    const chip=(cls,txt,tip)=>`<span class="c ${cls}" title="${tip}">${txt}</span>`;
-    const chips=[];
-    const U=x.fc, N=x.crowd;
-    let bar='<span class="track nodata" title="لا بيانات زحمة"></span>';
-    if(U!=null || N!=null){
-      const u=U??N, n=N??U;
-      // one rectangle; the usual (slate) blends smoothly into red (above usual) or green (below usual)
-      const SL='#8f9cc4', RD='#f43f5e', GR='#34d399';
-      const w=Math.max(2,Math.min(100,Math.max(u,n)));
-      let g;
-      if(n>u){ const k=u/n*100; g=`linear-gradient(to left, ${SL} 0%, ${SL} ${Math.max(0,k-12)}%, ${RD} ${Math.min(100,k+12)}%, ${RD} 100%)`; }
-      else if(n<u){ const k=n/u*100; g=`linear-gradient(to left, ${GR} 0%, ${GR} ${Math.max(0,k-12)}%, ${SL} ${Math.min(100,k+12)}%, ${SL} 100%)`; }
-      else g=SL;
-      let segs=`<i style="width:${w}%;background:${g}"></i>`;
-      bar=`<span class="track" title="الغامق: المعتاد · الأحمر: زيادة على المعتاد · الأخضر: الآن أقل من المعتاد">${segs}</span>`;
-      const trend = (U!=null&&N!=null&&N!==U) ? (N>U?'<b class="tu">▲</b>':'<b class="td">▼</b>') : '';
-      chips.push(`<span class="c crowd" style="background:${L_.c}" title="الزحمة الآن: ${L_.l}${x.lv.text?' · مباشر: '+x.lv.text:''}">${trend}${N!=null?pc(N):'—'}</span>`);
-      if(U!=null) chips.push(chip('','عادةً '+pc(U),'المعتاد في هذه الساعة'));
-      if(x.arr!=null) chips.push(chip('arr',`🕓 ${clock(qParts(x.arriveAt).hour*60+qParts(x.arriveAt).min)} · ${pc(x.arr)}`,'الزحمة المتوقعة عند وصولك'));
-    } else if(cache){
-      chips.push(chip('muted','لا بيانات زحمة', x.r?'لا تعرض Google بيانات زحمة لهذا المكان':'لم تُرجع Google بيانات لهذا المكان'));
-    }
-    if(x.d!=null) chips.push(chip('',`🚗 ${x.d<10?x.d.toFixed(1):Math.round(x.d)} كم · ${x.travel}د`,'المسافة ومدة الطريق التقريبية'));
-    if(x.rating!=null) chips.push(chip('',`⭐ ${x.rating.toFixed(1)}`,`التقييم ${x.rating.toFixed(1)} من ${x.nrev.toLocaleString('en')} مراجعة`));
-    if(x.p.area) chips.push(chip('',`📐 ${fmtArea(x.p.area)}`,'المساحة التقريبية'));
-    if(x.oiNow){
-      if(!x.oiNow.open) chips.push(chip('closed','⛔ مغلقة', x.oiNow.opensAt!=null?'تفتح '+clock(x.oiNow.opensAt):'مغلقة الآن'));
-      else chips.push(chip('', x.oiNow.closesIn>=1440?'🕒 24 ساعة':`🕒 حتى ${clock(x.oiNow.closeAt)}`, x.oiNow.closesIn>=1440?'مفتوحة 24 ساعة':'وقت الإغلاق'));
-    }
-    el.innerHTML = `<div class="park">
-      <span class="rank">${i+1}</span>
-      <span class="pname" title="${x.p.name}">${x.p.name}</span>
-      ${bar}
-      <span class="chips2">${chips.join('')}</span>
-    </div>`;
+    el.onclick=e=>openPop(i,e);
+    const dist = x.d!=null ? `<span class="dist">🚗 <bdi>${x.d<10?x.d.toFixed(1):Math.round(x.d)}</bdi> كم</span>` : '';
+    el.innerHTML = `<div class="park"><span class="rank">${i+1}</span><span class="pname">${x.p.name}</span>${crowdBar(x)}${dist}</div>`;
     list.appendChild(el);
   });
+  if(cache && !rows.length) list.innerHTML='<div class="empty">لا توجد نتائج مطابقة.</div>';
   renderSide(rows);
   updateMap(rows);
   markOrigin();
@@ -1204,14 +1332,63 @@ function switchCat(c){
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>switchCat(b.dataset.c));
 applyCatUI();
 $('optSuggest').onclick=()=>{ settings.suggest=!settings.suggest; LS.set('settings',settings); render(); };
-$('optOpen').onclick=()=>{ settings.openOnly=!settings.openOnly; LS.set('settings',settings); render(); };
-try{
-  new Sortable($('chips'),{animation:150,delay:120,delayOnTouchOnly:true,onEnd:()=>{
-    settings.crit=[...$('chips').children].map(c=>c.dataset.k);
-    if(settings.suggest) settings.suggest=false;     // dragging means: use my order
-    LS.set('settings',settings); render();
-  }});
-}catch(e){}
+let lastDragEnd=0;
+function saveCritFromDom(){
+  settings.crit=[...$('chips').children].map(c=>c.dataset.k);
+  [...$('chips').children].forEach((c,i)=>c.querySelector('.n').textContent=i+1);
+  critSig=settings.crit.join(',');
+  if(settings.suggest) settings.suggest=false;     // arranging the items means: use my order
+  LS.set('settings',settings); render();
+}
+/* fast, simple drag to reorder the criteria (pointer events, works with mouse and touch, right-to-left aware) */
+(function(){
+  const box=$('chips'); let drag=null;
+  const flip=(fn)=>{ const kids=[...box.children], f=new Map(kids.map(k=>[k,k.getBoundingClientRect()])); fn();
+    kids.forEach(k=>{ if(k===drag?.el) return; const a=f.get(k), b=k.getBoundingClientRect(), dx=a.left-b.left, dy=a.top-b.top;
+      if(dx||dy){ k.style.transition='none'; k.style.transform=`translate(${dx}px,${dy}px)`; requestAnimationFrame(()=>{ k.style.transition='transform .16s cubic-bezier(.2,.8,.2,1)'; k.style.transform=''; }); } }); };
+  box.addEventListener('pointerdown',e=>{
+    const el=e.target.closest('.chip'); if(!el || e.button>0) return;
+    drag={el,x0:e.clientX,y0:e.clientY,moved:false,id:e.pointerId};
+  });
+  addEventListener('pointermove',e=>{
+    if(!drag || e.pointerId!==drag.id) return;
+    const dx=e.clientX-drag.x0, dy=e.clientY-drag.y0;
+    if(!drag.moved){ if(Math.hypot(dx,dy)<5) return; drag.moved=true; dragging=true; drag.el.classList.add('dragging'); box.setPointerCapture?.(e.pointerId); }
+    const r0=drag.el.getBoundingClientRect();
+    drag.el.style.transform=`translate(${e.clientX-(r0.left+r0.width/2)+(parseFloat(drag.el.dataset.tx)||0)}px,${e.clientY-(r0.top+r0.height/2)+(parseFloat(drag.el.dataset.ty)||0)}px)`;
+    drag.el.dataset.tx=e.clientX-(r0.left+r0.width/2)+(parseFloat(drag.el.dataset.tx)||0);
+    drag.el.dataset.ty=e.clientY-(r0.top+r0.height/2)+(parseFloat(drag.el.dataset.ty)||0);
+    // find the chip under the pointer and move ours before/after it
+    const others=[...box.children].filter(c=>c!==drag.el);
+    for(const c of others){
+      const r=c.getBoundingClientRect();
+      if(e.clientX>=r.left && e.clientX<=r.right && e.clientY>=r.top-6 && e.clientY<=r.bottom+6){
+        const before = (e.clientX > r.left+r.width/2);           // RTL: the right half means "before"
+        const target = before ? c : c.nextSibling;
+        if(target!==drag.el && target!==drag.el.nextSibling){
+          flip(()=>box.insertBefore(drag.el,target));
+          const r1=drag.el.getBoundingClientRect();
+          drag.el.dataset.tx=e.clientX-(r1.left+r1.width/2)+0; drag.el.dataset.ty=e.clientY-(r1.top+r1.height/2)+0;
+          drag.el.style.transform=''; drag.el.dataset.tx=0; drag.el.dataset.ty=0;
+        }
+        break;
+      }
+    }
+  });
+  const end=e=>{
+    if(!drag || (e && e.pointerId!==drag.id)) return;
+    const d=drag; drag=null;
+    if(!d.moved) return;                                       // a plain tap is handled by the click handler
+    d.el.classList.remove('dragging'); d.el.style.transform=''; d.el.dataset.tx=0; d.el.dataset.ty=0;
+    dragging=false; lastDragEnd=Date.now(); saveCritFromDom();
+  };
+  addEventListener('pointerup',end); addEventListener('pointercancel',end);
+})();
+$('chips').addEventListener('click',e=>{          // tap a chip = make it the first criterion
+  const c=e.target.closest('.chip'); if(!c || dragging || Date.now()-lastDragEnd<350) return;
+  $('chips').prepend(c); saveCritFromDom();
+});
+if(settings.openOnly && !(settings.filt&&settings.filt.open)){ settings.filt=Object.assign({lv:[]},settings.filt||{},{open:true}); delete settings.openOnly; }
 function mergeMore(){
   let changed=false;
   settings.merged=settings.merged||{};
