@@ -67,13 +67,34 @@
   #map.picking{outline:3px solid #2563eb;cursor:crosshair}
   #map.picking .leaflet-interactive{cursor:crosshair}
   .bar .ghost.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .crit{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:0 0 12px}
+  .critHead{font-weight:800;margin-bottom:8px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-weight:700;font-size:14px;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
+  .chip .n{background:var(--brand);color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-size:12px}
+  .chips.off .chip{opacity:.4}
+  .chip.sortable-ghost{opacity:.3}
+  .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .opt{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px}
+  .opt.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .busy{margin-top:8px}
+  .track{position:relative;height:12px;background:#e7e5df;border-radius:6px;overflow:hidden}
+  .track i{position:absolute;top:0;bottom:0;right:0;border-radius:6px}
+  .track .u{background:#3f6f74}
+  .track .up{background:#dc4c46}
+  .track .down{background:#34c26b;top:3px;bottom:3px}
+  .busy .bl{font-size:13px;color:var(--muted);margin-top:4px;display:flex;gap:10px;flex-wrap:wrap}
+  .busy .bl b{color:var(--ink)}
+  .pill{display:inline-block;border-radius:8px;padding:2px 8px;color:#fff;font-weight:800;font-size:13px}
+  .closed{color:#b91c1c;font-weight:700}
+  .park{grid-template-columns:auto 1fr}
   .homeIcon{font-size:26px;line-height:26px;text-align:center;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
 </style>
 </head>
 <body>
 <header>
   <h1>🌿 زحمة الحدائق</h1>
-  <p>أين أذهب الآن؟ الحدائق مرتبة حسب الزحمة والمسافة <span style="opacity:.6;font-size:12px">· الإصدار ٧</span></p>
+  <p>أين أذهب الآن؟ الحدائق مرتبة حسب الزحمة والمسافة <span style="opacity:.6;font-size:12px">· الإصدار ٨</span></p>
 </header>
 <main>
   <div class="bar">
@@ -84,12 +105,6 @@
   <div class="prog" id="prog"><i></i></div>
   <div class="status" id="status"></div>
 
-  <div class="sort" id="sort">
-    <button data-s="best" class="on">الأفضل</button>
-    <button data-s="crowd">الأقل زحمة</button>
-    <button data-s="dist">الأقرب</button>
-  </div>
-
   <div id="map"></div>
   <div class="pickbar"><button class="ghost" id="btnPick">📌 حدّد موقع البيت على الخريطة</button><span id="pickHint" class="hint"></span></div>
   <div class="legend">
@@ -98,6 +113,16 @@
     <span><i class="dot" style="background:var(--o)"></i>مزدحمة</span>
     <span><i class="dot" style="background:var(--r)"></i>مزدحمة جدًا</span>
     <span><i class="dot" style="background:var(--n)"></i>لا بيانات</span>
+  </div>
+
+  <div class="crit" id="crit">
+    <div class="critHead">رتّب حسب <span class="hint">(اسحب البنود لتغيير الأولوية: الأول ثم الثاني ثم …)</span></div>
+    <div class="chips" id="chips"></div>
+    <div class="opts">
+      <button type="button" class="opt" id="optSuggest">⭐ مقترح</button>
+      <button type="button" class="opt" id="optOpen">🕒 مفتوحة الآن فقط</button>
+    </div>
+    <div class="hint" id="critHint"></div>
   </div>
 
   <div class="list" id="list"></div>
@@ -148,6 +173,7 @@
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
 <script>
 const DEFAULT_PARKS = [
  ["حديقة متحف الفن الإسلامي","MIA Park","ChIJe0odHBHFRT4RRl888D1sGzg",25.29438,51.54294],
@@ -197,7 +223,7 @@ const LS = {
 };
 const DEFAULT_ACTOR='compass~crawler-google-places';
 let parks = LS.get('parks', null) || DEFAULT_PARKS.map(p=>({...p}));
-const DEFAULT_SETTINGS={token:'',actor:DEFAULT_ACTOR,cacheMin:10,home:null};
+const DEFAULT_SETTINGS={token:'',actor:DEFAULT_ACTOR,cacheMin:10,home:null,crit:['crowd','arrival','dist','rating','area'],suggest:false,openOnly:false};
 let settings = Object.assign({}, DEFAULT_SETTINGS, LS.get('settings',{}));
 function fixActor(st){ if(!st.actor || /crawlerbros/i.test(st.actor)) st.actor=DEFAULT_ACTOR; return st; }
 fixActor(settings);
@@ -320,26 +346,188 @@ function initMap(){
   layer = L.layerGroup().addTo(mapObj);
   mapObj.on('click',e=>{ if(!picking) return; setHome({lat:e.latlng.lat,lng:e.latlng.lng}); stopPick(); });
 }
+/* ---------- time helpers (Qatar) ---------- */
+const DAYS=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+function qParts(date){
+  const f=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Qatar',weekday:'long',hour:'numeric',minute:'numeric',hour12:false});
+  const o=Object.fromEntries(f.formatToParts(date).map(p=>[p.type,p.value]));
+  return {day:o.weekday.toLowerCase(), dow:DAYS.indexOf(o.weekday.toLowerCase()), hour:parseInt(o.hour,10)%24, min:parseInt(o.minute,10)};
+}
+function clock(minOfDay){
+  minOfDay=((minOfDay%1440)+1440)%1440;
+  let h=Math.floor(minOfDay/60), m=minOfDay%60; const am=h<12; h=h%12||12;
+  return `${h}${m?':'+String(m).padStart(2,'0'):''} ${am?'ص':'م'}`;
+}
+function forecastAt(hist,date){
+  if(!hist) return null;
+  const q=qParts(date);
+  const val=(day,h)=>{ const arr=hist[day]; if(!Array.isArray(arr)) return null; const e=arr.find(x=>Number(x.hour)===h); return e?Number(e.busyness):(arr.length?0:null); };
+  const v0=val(q.day,q.hour); if(v0==null) return null;
+  const nh=(q.hour+1)%24, nd=nh===0?DAYS[(q.dow+1)%7]:q.day;
+  const v1=val(nd,nh); if(v1==null) return v0;
+  return Math.round(v0+(v1-v0)*q.min/60);
+}
+/* opening hours from Google (English text) → intervals in minutes of week */
+function parseClock(t,fallbackAmPm){
+  const m=t.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i); if(!m) return null;
+  let h=+m[1]%12; const mm=+(m[2]||0); const ap=(m[3]||fallbackAmPm||'').toUpperCase();
+  if(ap==='PM') h+=12; return h*60+mm;
+}
+function hoursIntervals(r){
+  const oh=r&&r.openingHours; if(!Array.isArray(oh)||!oh.length) return null;
+  const out=[];
+  for(const e of oh){
+    const d=DAYS.indexOf(String(e.day||'').toLowerCase()); if(d<0) continue;
+    const txt=String(e.hours||'').replace(/[   ]/g,' ').trim();
+    if(/24 hours/i.test(txt)){ out.push([d*1440,d*1440+1440]); continue; }
+    if(/closed/i.test(txt)) continue;
+    for(const part of txt.split(/,/)){
+      const [a,b]=part.split(/\s*(?:–|—|-|\bto\b)\s*/i); if(!a||!b) continue;
+      const apB=(b.match(/AM|PM/i)||[''])[0];
+      const st=parseClock(a,apB), en=parseClock(b); if(st==null||en==null) continue;
+      out.push([d*1440+st, d*1440+(en<=st?en+1440:en)]);
+    }
+  }
+  return out.length?out:null;
+}
+function openInfo(iv,date){
+  if(!iv) return null;
+  const q=qParts(date); const t=q.dow*1440+q.hour*60+q.min;
+  const all=[]; for(const [a,b] of iv){ all.push([a,b],[a+10080,b+10080],[a-10080,b-10080]); }
+  all.sort((x,y)=>x[0]-y[0]);
+  for(const [a,b] of all){
+    if(t>=a && t<b){
+      let end=b; let moved=true;                       // chain back-to-back intervals (24h days)
+      while(moved){ moved=false; for(const [c,d] of all){ if(c<=end && d>end){ end=d; moved=true; } } }
+      return {open:true, closesIn:end-t, closeAt:end};
+    }
+  }
+  const next=all.filter(x=>x[0]>t).sort((x,y)=>x[0]-y[0])[0];
+  return {open:false, opensAt:next?next[0]:null};
+}
+
+/* ---------- area of each park from OpenStreetMap (once, then synced) ---------- */
+function polyArea(pts){ // pts [[lat,lng]] → m²
+  if(pts.length<3) return 0;
+  const lat0=pts[0][0]*Math.PI/180, R=6371008;
+  let a=0; for(let i=0;i<pts.length;i++){ const [y1,x1]=pts[i], [y2,x2]=pts[(i+1)%pts.length];
+    a+= (x1*Math.cos(lat0))*(y2) - (x2*Math.cos(lat0))*(y1); }
+  return Math.abs(a/2)*(Math.PI/180)**2*R*R;
+}
+function inPoly(pt,poly){ let c=false; for(let i=0,j=poly.length-1;i<poly.length;j=i++){ const [yi,xi]=poly[i],[yj,xj]=poly[j];
+  if(((yi>pt.lat)!==(yj>pt.lat)) && (pt.lng < (xj-xi)*(pt.lat-yi)/(yj-yi)+xi)) c=!c; } return c; }
+let areaBusy=false;
+async function fetchAreas(){
+  if(areaBusy) return;
+  const need=parks.filter(p=>p.lat!=null && p.areaChecked==null);
+  if(!need.length) return;
+  areaBusy=true;
+  try{
+    const parts=need.map(p=>`way(around:150,${p.lat},${p.lng})["leisure"~"^(park|garden|nature_reserve|beach_resort|recreation_ground)$"];relation(around:150,${p.lat},${p.lng})["leisure"~"^(park|garden|nature_reserve)$"];way(around:150,${p.lat},${p.lng})["natural"="beach"];`).join('');
+    const q=`[out:json][timeout:60];(${parts});out geom;`;
+    const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+    if(!res.ok) throw new Error('overpass '+res.status);
+    const j=await res.json();
+    const polys=[];
+    for(const e of j.elements||[]){
+      let pts=[];
+      if(e.type==='way' && e.geometry) pts=e.geometry.map(g=>[g.lat,g.lon]);
+      else if(e.type==='relation' && e.members) for(const m of e.members) if(m.role==='outer'&&m.geometry) pts=pts.concat(m.geometry.map(g=>[g.lat,g.lon]));
+      if(pts.length>=3) polys.push({pts,area:polyArea(pts)});
+    }
+    for(const p of need){
+      const pt={lat:p.lat,lng:p.lng};
+      const inside=polys.filter(x=>inPoly(pt,x.pts)).sort((a,b)=>a.area-b.area);   // smallest polygon that contains the point
+      let best=inside[0]||null;
+      if(!best){ let bd=1e9; for(const x of polys){ for(const [la,ln] of x.pts){ const d=km(pt,{lat:la,lng:ln}); if(d<bd){bd=d;best=x;} } } if(bd>0.15) best=null; }
+      p.area = best && best.area>300 ? Math.round(best.area) : null;
+      p.areaChecked=Date.now();
+    }
+    LS.set('parks',parks); render();
+  }catch(e){ console.warn('area',e); }
+  finally{ areaBusy=false; }
+}
+function fmtArea(a){
+  if(a==null) return '';
+  if(a<10000) return `${Math.round(a/10)*10} م²`;
+  if(a<1e6) return `${(a/10000).toFixed(a<1e5?1:0)} هكتار`;
+  return `${(a/1e6).toFixed(1)} كم²`;
+}
+
+/* ---------- sorting criteria ---------- */
+const CRITERIA={
+  crowd:  {label:'قلة الازدحام',   key:x=>x.crowd==null?null:Math.round(x.crowd/10)},
+  arrival:{label:'الزحمة عند وصولك', key:x=>x.arr==null?null:Math.round(x.arr/10)},
+  dist:   {label:'المسافة',         key:x=>x.d==null?null:Math.round(x.d/3)},
+  rating: {label:'التقييم ⭐',       key:x=>x.rb==null?null:-Math.round(x.rb/0.15)},
+  area:   {label:'المساحة',         key:x=>x.p.area==null?null:-Math.round(Math.log2(x.p.area))}
+};
+function critOrder(){
+  let o=Array.isArray(settings.crit)?settings.crit.filter(k=>CRITERIA[k]):[];
+  for(const k of ['crowd','arrival','dist','rating','area']) if(!o.includes(k)) o.push(k);
+  return o;
+}
+function suggestedScore(x){
+  let c = x.arr ?? x.crowd; if(c==null) c=55;
+  let s = c + (x.travel||0)*1.0;
+  if(x.rb!=null) s -= (x.rb-4.3)*25;
+  if(x.p.area) s -= Math.min(10, Math.log10(x.p.area/1000+1)*5);
+  if(x.oiArr){ if(!x.oiArr.open) s+=1000; else if(x.oiArr.closesIn<60) s+=30; }
+  return s;
+}
+function renderCrit(){
+  const box=$('chips'); if(!box) return;
+  box.innerHTML='';
+  critOrder().forEach((k,i)=>{ const d=document.createElement('div'); d.className='chip'; d.dataset.k=k; d.innerHTML=`<span class="n">${i+1}</span>${CRITERIA[k].label}`; box.appendChild(d); });
+  box.classList.toggle('off',!!settings.suggest);
+  $('optSuggest').classList.toggle('on',!!settings.suggest);
+  $('optOpen').classList.toggle('on',!!settings.openOnly);
+  $('critHint').textContent = settings.suggest
+    ? 'مقترح: يوازن بين الزحمة عند وصولك والمسافة والتقييم والمساحة ووقت الإغلاق، ويتجاهل ترتيب البنود.'
+    : 'الحدائق المتقاربة في البند الأول (مثلًا فرق زحمة أقل من 10%) تُرتّب بالبند الذي بعده، وهكذا.';
+}
+
 function render(){
   const recs = cache ? matchResults(cache.items||[]) : {};
   const o = origin();
-  const rows = parks.filter(p=>p.on).map(p=>{
+  const now=new Date();
+  let rows = parks.filter(p=>p.on).map(p=>{
     const r = recs[p.id];
     const hist = r?normHist(r):null;
     const fc = forecastNow(hist);
     const lv = r?liveInfo(r,fc):{score:null,text:''};
     const crowd = lv.score!=null ? lv.score : fc;
     const d = (o && p.lat!=null) ? km(o,p) : null;
-    const best = crowd==null ? null : crowd + (d!=null? Math.min(d,60)*2 : 0);
-    return {p,r,fc,lv,crowd,d,best};
+    const travel = d!=null ? Math.max(3,Math.round(d*1.3/45*60+3)) : 0;
+    const arriveAt = new Date(now.getTime()+(travel+30)*60000);
+    let arr = forecastAt(hist,arriveAt);
+    if(arr!=null && crowd!=null && fc!=null) arr=Math.round(arr+(crowd-fc)*0.5);
+    if(arr==null) arr=crowd;
+    if(arr!=null) arr=Math.max(0,Math.min(100,arr));
+    const rating = r && typeof r.totalScore==='number' ? r.totalScore : null;
+    const nrev = r && typeof r.reviewsCount==='number' ? r.reviewsCount : 0;
+    const rb = rating!=null ? (nrev*rating + 30*4.3)/(nrev+30) : null;
+    const iv = hoursIntervals(r);
+    const oiNow = openInfo(iv,now), oiArr = openInfo(iv,arriveAt);
+    return {p,r,fc,lv,crowd,d,travel,arriveAt,arr,rating,nrev,rb,oiNow,oiArr};
   });
-  const key = {best:x=>x.best, crowd:x=>x.crowd, dist:x=>x.d}[sortMode];
-  rows.sort((a,b)=>{
-    const ka=key(a),kb=key(b);
-    if(ka==null&&kb==null) return (a.d??999)-(b.d??999);
-    if(ka==null) return 1; if(kb==null) return -1;
-    return ka-kb;
-  });
+  if(settings.openOnly) rows = rows.filter(x=>!x.oiNow || x.oiNow.open);
+  rows.forEach(x=>x.sc=suggestedScore(x));
+  if(settings.suggest){
+    rows.sort((a,b)=>a.sc-b.sc);
+  } else {
+    const order=critOrder();
+    rows.sort((a,b)=>{
+      for(const k of order){
+        const ka=CRITERIA[k].key(a), kb=CRITERIA[k].key(b);
+        if(ka==null&&kb==null) continue;
+        if(ka==null) return 1; if(kb==null) return -1;
+        if(ka!==kb) return ka-kb;
+      }
+      return a.sc-b.sc;
+    });
+  }
+  renderCrit();
   const list=$('list'); list.innerHTML='';
   if(!cache){
     list.innerHTML='<div class="empty">اضغط «حدّث الزحمة الآن» لجلب الزحمة الحالية لكل الحدائق.<br>'+(settings.token?'':'<b>أولًا:</b> ضع رمز Apify في الإعدادات بالأسفل.')+'</div>';
@@ -348,16 +536,35 @@ function render(){
     const L_=level(x.crowd);
     const el=document.createElement('a');
     el.className='go'; el.href=x.p.url; el.target='_blank'; el.rel='noopener';
-    const dist = x.d!=null ? `🚗 ${x.d<10?x.d.toFixed(1):Math.round(x.d)} كم · نحو ${Math.max(3,Math.round(x.d*1.3/45*60+3))} د` : '';
-    const fcTxt = x.fc!=null ? `المعتاد الآن: ${x.fc}%` : '';
-    const live = x.lv.text ? `<div class="live"><span class="tag">مباشر</span>${x.lv.text}</div>`
-               : (cache && x.r && x.fc!=null ? '<div class="live" style="color:var(--muted)">لا قراءة مباشرة، المعروض توقّع الساعة المعتاد</div>'
-               : (cache && !x.r ? '<div class="live" style="color:var(--muted)">لم تُرجع Google بيانات زحمة لهذه الحديقة</div>' : ''));
+    const meta=[];
+    if(x.d!=null) meta.push(`🚗 ${x.d<10?x.d.toFixed(1):Math.round(x.d)} كم · ${x.travel} د`);
+    if(x.rating!=null) meta.push(`⭐ ${x.rating.toFixed(1)} (${x.nrev.toLocaleString('en')})`);
+    if(x.p.area) meta.push(`📐 ${fmtArea(x.p.area)}`);
+    if(x.oiNow){
+      if(!x.oiNow.open) meta.push(`<span class="closed">⛔ مغلقة الآن${x.oiNow.opensAt!=null?' · تفتح '+clock(x.oiNow.opensAt):''}</span>`);
+      else meta.push(x.oiNow.closesIn>=1440?'🕒 مفتوحة 24 ساعة':`🕒 تُغلق ${clock(x.oiNow.closeAt)}`);
+    }
+    // busyness bar: dark = usual now, red = above usual, green = now (when below usual)
+    let bar='';
+    const U=x.fc, N=x.crowd;
+    if(U!=null || N!=null){
+      const u=U??N, n=N??U;
+      let segs=`<i class="u" style="width:${Math.min(100,u)}%"></i>`;
+      if(n>u) segs+=`<i class="up" style="right:${u}%;width:${Math.min(100,n)-u}%"></i>`;
+      else if(n<u) segs+=`<i class="down" style="width:${n}%"></i>`;
+      const lbl=[];
+      lbl.push(`<span class="pill" style="background:${L_.c}">${N!=null?N+'%':'—'} · ${L_.l}</span>`);
+      if(x.lv.text) lbl.push(`<span><b>مباشر:</b> ${x.lv.text}</span>`);
+      if(U!=null) lbl.push(`<span>المعتاد الآن: ${U}%</span>`);
+      if(x.arr!=null) lbl.push(`<span>🕓 عند وصولك (${clock(qParts(x.arriveAt).hour*60+qParts(x.arriveAt).min)}): <b>${x.arr}%</b></span>`);
+      bar=`<div class="busy"><div class="track">${segs}</div><div class="bl">${lbl.join('')}</div></div>`;
+    } else if(cache){
+      bar=`<div class="live" style="color:var(--muted)">${x.r?'لا تعرض Google بيانات زحمة لهذه الحديقة':'لم تُرجع Google بيانات لهذه الحديقة'}</div>`;
+    }
     el.innerHTML = `<div class="park">
       <div class="rank">${i+1}</div>
       <div><div class="pname">${x.p.name}</div>
-        <div class="meta">${dist?`<span>${dist}</span>`:''}${fcTxt?`<span>${fcTxt}</span>`:''}</div>${live}</div>
-      <div class="meterbox"><div class="meter" style="background:${L_.c}">${x.crowd!=null?x.crowd+'%':'—'}</div><div class="mlabel">${L_.l}</div></div>
+        <div class="meta">${meta.map(m=>`<span>${m}</span>`).join('')}</div>${bar}</div>
     </div>`;
     list.appendChild(el);
   });
@@ -546,7 +753,7 @@ $('btnAdd').onclick=()=>{
   if(!name||!/^https?:\/\//.test(url)){ alert('اكتب الاسم والصق رابطًا صحيحًا من خرائط Google'); return; }
   const c=coordsFromUrl(url);
   parks.push({id:'u'+Date.now(),name,en:name,url,lat:c?c.lat:null,lng:c?c.lng:null,on:true});
-  LS.set('parks',parks); $('newName').value=''; $('newUrl').value=''; renderParks(); render();
+  LS.set('parks',parks); setTimeout(fetchAreas,500); $('newName').value=''; $('newUrl').value=''; renderParks(); render();
 };
 $('btnReset').onclick=()=>{ if(confirm('استعادة القائمة الأصلية (30 حديقة)؟ ستُحذف إضافاتك.')){ parks=DEFAULT_PARKS.map(p=>({...p})); LS.set('parks',parks); renderParks(); render(); } };
 document.querySelectorAll('#sort button').forEach(b=>{
@@ -643,8 +850,18 @@ $('btnLogin').onclick=async()=>{
   $('btnLogin').disabled=false;
 };
 
+$('optSuggest').onclick=()=>{ settings.suggest=!settings.suggest; LS.set('settings',settings); render(); };
+$('optOpen').onclick=()=>{ settings.openOnly=!settings.openOnly; LS.set('settings',settings); render(); };
+try{
+  new Sortable($('chips'),{animation:150,delay:120,delayOnTouchOnly:true,onEnd:()=>{
+    settings.crit=[...$('chips').children].map(c=>c.dataset.k);
+    if(settings.suggest) settings.suggest=false;     // dragging means: use my order
+    LS.set('settings',settings); render();
+  }});
+}catch(e){}
 try{ initMap(); }catch(e){ $('map').style.display='none'; }
 fillSettings(); renderParks(); render();
+setTimeout(fetchAreas,1500);
 if(!settings.token) $('settings').open=true;
 showSync('busy');
 initSync();
