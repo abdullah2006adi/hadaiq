@@ -110,7 +110,7 @@
 
     <label>الأداة المستخدمة في Apify (Actor)</label>
     <input type="text" id="actor">
-    <div class="hint">الافتراضي: crawlerbros~google-maps-popular-times</div>
+    <div class="hint">الافتراضي: compass~crawler-google-places</div>
 
     <label>مدة الاحتفاظ بالنتيجة قبل جلب بيانات جديدة (بالدقائق)</label>
     <input type="text" id="cacheMin" style="max-width:120px">
@@ -195,10 +195,12 @@ const LS = {
     }
   }
 };
-const DEFAULT_ACTOR='crawlerbros~google-maps-popular-times';
+const DEFAULT_ACTOR='compass~crawler-google-places';
 let parks = LS.get('parks', null) || DEFAULT_PARKS.map(p=>({...p}));
 const DEFAULT_SETTINGS={token:'',actor:DEFAULT_ACTOR,cacheMin:10,home:null};
 let settings = Object.assign({}, DEFAULT_SETTINGS, LS.get('settings',{}));
+function fixActor(st){ if(!st.actor || /crawlerbros/i.test(st.actor)) st.actor=DEFAULT_ACTOR; return st; }
+fixActor(settings);
 let cache = LS.get('cache', null);   // {time, items:[...], ids:[...]}
 let here = null;                       // current location
 let sortMode = LS.get('sort','best');
@@ -283,7 +285,7 @@ function matchResults(items){
     let best=null,bd=1e9;
     for(const p of enabled){
       if(used.has(p.id)) continue;
-      if(url && (url.includes(p.id) || (p.url && url===p.url))){best=p;bd=0;break;}
+      if((r.placeId && r.placeId===p.id) || (url && (url.includes(p.id) || (p.url && url===p.url)))){best=p;bd=0;break;}
       if(loc && p.lat!=null){ const d=km(loc,p); if(d<bd){bd=d;best=p;} }
     }
     if(!best && r.businessName){
@@ -399,7 +401,7 @@ function updateStatus(msg){
   if(msg){ $('status').innerHTML=msg; return; }
   let s='';
   if(cache) s+=`آخر تحديث: <b>${ago(cache.time)}</b>. `;
-  s+=`${n} حديقة · تكلفة التحديث نحو ${(n*0.3).toFixed(0)} سنتًا (${n} نتيجة)`;
+  s+=`${n} حديقة · تكلفة التحديث نحو ${Math.max(1,Math.round(n*0.35))} سنتًا`;
   if(!origin()) s+=' · <span class="err">حدد موقعك لحساب المسافة</span>';
   $('status').innerHTML=s;
 }
@@ -414,12 +416,17 @@ async function api(path,opts={}){
   if(!res.ok){ const m=j&&j.error?(j.error.message||j.error.type):txt.slice(0,200); throw new Error(`${res.status}: ${m}`); }
   return j;
 }
-function buildInput(urls){
+function buildInput(list){
   const a = settings.actor.toLowerCase();
   if(a.includes('compass') || a.includes('crawler-google-places')){
-    return {startUrls:urls.map(u=>({url:u})),maxCrawledPlacesPerSearch:1,language:'en',maxReviews:0,maxImages:0,scrapePlaceDetailPage:true};
+    const ids=list.filter(p=>/^(ChIJ|GhIJ)/.test(p.id)).map(p=>p.id);
+    const urls=list.filter(p=>!/^(ChIJ|GhIJ)/.test(p.id)).map(p=>({url:p.url}));
+    const inp={language:'en',scrapePlaceDetailPage:true,maxCrawledPlacesPerSearch:1,maxReviews:0,maxImages:0,maxQuestions:0,includeWebResults:false,scrapeContacts:false};
+    if(ids.length) inp.placeIds=ids;
+    if(urls.length) inp.startUrls=urls;
+    return inp;
   }
-  return {placeUrls:urls};
+  return {placeUrls:list.map(p=>p.url)};
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function refresh(force){
@@ -439,7 +446,7 @@ async function refresh(force){
     if(!run || Date.now()-run.started>20*60000){
       updateStatus(`جارٍ بدء الجلب لـ ${enabled.length} حديقة…`);
       const r = await api(`/acts/${encodeURIComponent(settings.actor)}/runs`,{
-        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(buildInput(enabled.map(p=>p.url)))});
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(buildInput(enabled))});
       run={id:r.data.id,ds:r.data.defaultDatasetId,started:Date.now()};
       LS.set('pendingRun',run);
     }
@@ -584,7 +591,7 @@ function applyRemote(r){
   applyingRemote=true;
   try{
     const loc=settings;
-    settings=Object.assign({},DEFAULT_SETTINGS,r.settings||{});
+    settings=fixActor(Object.assign({},DEFAULT_SETTINGS,r.settings||{}));
     let mergedBack=false;
     for(const k of ['token','home']){ if(!settings[k] && loc[k]){ settings[k]=loc[k]; mergedBack=true; } }
     if(Array.isArray(r.parks) && r.parks.length) parks=r.parks;
