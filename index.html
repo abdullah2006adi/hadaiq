@@ -67,6 +67,10 @@
   #map.picking{outline:3px solid #2563eb;cursor:crosshair}
   #map.picking .leaflet-interactive{cursor:crosshair}
   .bar .ghost.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .tabs{display:flex;gap:6px;margin-top:12px}
+  .tabs button{background:rgba(255,255,255,.15);color:#fff;border-radius:12px 12px 0 0;padding:9px 16px;font-size:15px}
+  .tabs button.on{background:var(--bg);color:var(--brand2)}
+  header{padding-bottom:0}
   .crit{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:0 0 12px}
   .critHead{font-weight:800;margin-bottom:8px}
   .chips{display:flex;gap:8px;flex-wrap:wrap}
@@ -93,8 +97,12 @@
 </head>
 <body>
 <header>
-  <h1>🌿 زحمة الحدائق</h1>
-  <p>أين أذهب الآن؟ الحدائق مرتبة حسب الزحمة والمسافة <span style="opacity:.6;font-size:12px">· الإصدار ٩</span></p>
+  <h1 id="appTitle">🌿 زحمة الحدائق</h1>
+  <p>أين أذهب الآن؟ <span id="appSub">الحدائق</span> مرتبة حسب الزحمة والمسافة <span style="opacity:.6;font-size:12px">· الإصدار ١٠</span></p>
+  <nav class="tabs" id="tabs">
+    <button data-c="parks" class="on">🌳 الحدائق</button>
+    <button data-c="malls">🛍️ الأسواق والمولات</button>
+  </nav>
 </header>
 <main>
   <div class="bar">
@@ -161,9 +169,9 @@
   </details>
 
   <details id="parksBox">
-    <summary>🌳 قائمة الحدائق (<span id="pcount"></span>)</summary>
+    <summary><span id="plistTitle">🌳 قائمة الحدائق</span> (<span id="pcount"></span>)</summary>
     <div class="hint">ألغِ تحديد الحديقة لاستبعادها من التحديث (يوفر التكلفة). لإضافة حديقة: افتحها في خرائط Google، ثم «مشاركة» وانسخ الرابط والصقه هنا.</div>
-    <label>اسم الحديقة</label>
+    <label>الاسم</label>
     <input type="text" class="rtl" id="newName" placeholder="مثال: حديقة الريان">
     <label>رابطها من خرائط Google</label>
     <input type="text" id="newUrl" placeholder="https://maps.app.goo.gl/...">
@@ -209,8 +217,39 @@ const DEFAULT_PARKS = [
 ].map(([name,en,pid,lat,lng])=>({id:pid,name,en,lat,lng,on:true,
   url:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(en+' Qatar')}&query_place_id=${pid}`}));
 
-const SYNC_KEYS=['parks','settings','sort','cache'];
+const SYNC_KEYS=['parks','settings','sort','cache','m_parks','m_cache'];
 let applyingRemote=false;
+const DEFAULT_MALLS = [
+ ["فيلاجيو مول","Villaggio Mall","ChIJ7yusqBjaRT4RVdGCdgD4WK0",25.25900,51.44360],
+ ["مول قطر","Mall of Qatar","ChIJh8HgjH_fRT4Rn6fl1HkVRtM",25.32648,51.35003],
+ ["دوحة فستيفال سيتي","Doha Festival City","ChIJufqlV-XdRT4R4-L0MCqVGbU",25.38639,51.44315],
+ ["بلاس فاندوم","Place Vendome Mall","ChIJaUFJsgrDRT4R2_ZvaKuTx-4",25.40493,51.51826],
+ ["سيتي سنتر الدوحة","City Center Doha","u-citycenter",25.32480,51.53095,"https://www.google.com/maps/search/City+Center+Doha+mall+West+Bay"],
+ ["لاندمارك مول","Landmark Mall","ChIJHfeKyWTcRT4R_Jc167s7Xq0",25.33413,51.46659],
+ ["طوار مول","Tawar Mall","ChIJQ_pPdYXcRT4R8z-dq3ZLjJU",25.33663,51.48090],
+ ["الحزم","Al Hazm","ChIJnQA1E1_bRT4R2b1nIECxl5w",25.33235,51.49666],
+ ["جلف مول","Gulf Mall","ChIJq5JzPW_cRT4RtqbA-pWTHQI",25.33595,51.46045],
+ ["إزدان مول الغرافة","Ezdan Mall Al Gharrafa","ChIJkw8fC3DcRT4RwzQf47eGyQk",25.33248,51.46267],
+ ["لاجونا مول","Lagoona Mall","ChIJR1cIrijDRT4Rh8A9njenDT8",25.37612,51.52546],
+ ["المرقاب مول","Al Mirqab Mall","ChIJgebrjLjaRT4ROwxcvn6xiGM",25.27314,51.50339],
+ ["الدوحة مول","Doha Mall","ChIJn87gxd7RRT4RVDdXYUZi7LA",25.23309,51.50676],
+ ["حياة بلازا","Hyatt Plaza","ChIJfZTwZiLaRT4RyPcwlxTfb8g",25.25687,51.43757],
+ ["مشيرب جاليريا","Msheireb Galleria","ChIJAdTFAuLFRT4RGn7LMpyUjaw",25.28550,51.52801],
+ ["ذا جيت مول","The Gate Mall","ChIJMzg2VtHFRT4RsvtDFmyK9Nc",25.32304,51.52682],
+ ["سوق واقف","Souq Waqif","ChIJndsDAz_FRT4RCNf0YQxX7NU",25.28798,51.53288],
+ ["سوق الوكرة القديم","Al Wakrah Old Souq","ChIJa3p4uITLRT4RLTVtwAl3gp0",25.16937,51.61019],
+ ["إزدان مول الوكرة","Ezdan Mall Al Wakra","ChIJex0nUmXMRT4R6y4nCK4o0jc",25.17058,51.58744],
+ ["الخور مول","Al Khor Mall","ChIJkeTohsL5RT4RCYInW93KQyQ",25.67528,51.50220],
+ ["فيليرو مول","Velero Mall","ChIJOXgCLwDDRT4Rv3HPSwVhoeY",25.39780,51.51765]
+].map(([name,en,pid,lat,lng,url])=>({id:pid,name,en,lat,lng,on:true,
+  url:url||`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(en+' Qatar')}&query_place_id=${pid}`}));
+const CATS={
+  parks:{title:'🌿 زحمة الحدائق',sub:'الحدائق',list:'🌳 قائمة الحدائق',one:'حديقة',many:'حدائق',defaults:()=>DEFAULT_PARKS.map(p=>({...p}))},
+  malls:{title:'🛍️ زحمة الأسواق',sub:'الأسواق والمولات',list:'🛍️ قائمة الأسواق والمولات',one:'مكان',many:'أماكن',defaults:()=>DEFAULT_MALLS.map(p=>({...p}))}
+};
+let cat = (()=>{try{return localStorage.getItem('hadaiq_cat')||'parks'}catch(e){return 'parks'}})();
+if(!CATS[cat]) cat='parks';
+const K = k => cat==='parks' ? k : 'm_'+k;      // storage key for the active tab
 const LS = {
   get(k,d){try{const v=localStorage.getItem('hadaiq_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){
@@ -222,12 +261,12 @@ const LS = {
   }
 };
 const DEFAULT_ACTOR='compass~crawler-google-places';
-let parks = LS.get('parks', null) || DEFAULT_PARKS.map(p=>({...p}));
+let parks = LS.get(K('parks'), null) || CATS[cat].defaults();
 const DEFAULT_SETTINGS={token:'',actor:DEFAULT_ACTOR,cacheMin:10,home:null,crit:['crowd','arrival','dist','rating','area'],suggest:false,openOnly:false};
 let settings = Object.assign({}, DEFAULT_SETTINGS, LS.get('settings',{}));
 function fixActor(st){ if(!st.actor || /crawlerbros/i.test(st.actor)) st.actor=DEFAULT_ACTOR; return st; }
 fixActor(settings);
-let cache = LS.get('cache', null);   // {time, items:[...], ids:[...]}
+let cache = LS.get(K('cache'), null);   // {time, items:[...], ids:[...]}
 let here = null;                       // current location
 let sortMode = LS.get('sort','best');
 const $ = id=>document.getElementById(id);
@@ -423,7 +462,7 @@ async function fetchAreas(){
   if(!need.length) return;
   areaBusy=true;
   try{
-    const parts=need.map(p=>`way(around:150,${p.lat},${p.lng})["leisure"~"^(park|garden|nature_reserve|beach_resort|recreation_ground)$"];relation(around:150,${p.lat},${p.lng})["leisure"~"^(park|garden|nature_reserve)$"];way(around:150,${p.lat},${p.lng})["natural"="beach"];`).join('');
+    const parts=need.map(p=>`way(around:150,${p.lat},${p.lng})["leisure"~"^(park|garden|nature_reserve|beach_resort|recreation_ground)$"];relation(around:150,${p.lat},${p.lng})["leisure"~"^(park|garden|nature_reserve)$"];way(around:150,${p.lat},${p.lng})["natural"="beach"];way(around:150,${p.lat},${p.lng})["shop"="mall"];relation(around:150,${p.lat},${p.lng})["shop"="mall"];way(around:150,${p.lat},${p.lng})["amenity"="marketplace"];`).join('');
     const q=`[out:json][timeout:60];(${parts});out geom;`;
     const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
     if(!res.ok) throw new Error('overpass '+res.status);
@@ -443,7 +482,7 @@ async function fetchAreas(){
       p.area = best && best.area>300 ? Math.round(best.area) : null;
       p.areaChecked=Date.now();
     }
-    LS.set('parks',parks); render();
+    LS.set(K('parks'),parks); render();
   }catch(e){ console.warn('area',e); }
   finally{ areaBusy=false; }
 }
@@ -537,7 +576,7 @@ function render(){
   renderCrit();
   const list=$('list'); list.innerHTML='';
   if(!cache){
-    list.innerHTML='<div class="empty">اضغط «حدّث الزحمة الآن» لجلب الزحمة الحالية لكل الحدائق.<br>'+(settings.token?'':'<b>أولًا:</b> ضع رمز Apify في الإعدادات بالأسفل.')+'</div>';
+    list.innerHTML='<div class="empty">اضغط «حدّث الزحمة الآن» لجلب الزحمة الحالية.<br>'+(settings.token?'':'<b>أولًا:</b> ضع رمز Apify في الإعدادات بالأسفل.')+'</div>';
   }
   rows.forEach((x,i)=>{
     const L_=level(x.crowd);
@@ -566,7 +605,7 @@ function render(){
       if(x.arr!=null) lbl.push(`<span>🕓 عند وصولك (${clock(qParts(x.arriveAt).hour*60+qParts(x.arriveAt).min)}): <b>${x.arr}%</b></span>`);
       bar=`<div class="busy"><div class="track">${segs}</div><div class="bl">${lbl.join('')}</div></div>`;
     } else if(cache){
-      bar=`<div class="live" style="color:var(--muted)">${x.r?'لا تعرض Google بيانات زحمة لهذه الحديقة':'لم تُرجع Google بيانات لهذه الحديقة'}</div>`;
+      bar=`<div class="live" style="color:var(--muted)">${x.r?'لا تعرض Google بيانات زحمة لهذا المكان':'لم تُرجع Google بيانات لهذا المكان'}</div>`;
     }
     el.innerHTML = `<div class="park">
       <div class="rank">${i+1}</div>
@@ -615,7 +654,7 @@ function updateStatus(msg){
   if(msg){ $('status').innerHTML=msg; return; }
   let s='';
   if(cache) s+=`آخر تحديث: <b>${ago(cache.time)}</b>. `;
-  s+=`${n} حديقة · تكلفة التحديث نحو ${Math.max(1,Math.round(n*0.35))} سنتًا`;
+  s+=`${n} ${CATS[cat].one} · تكلفة التحديث نحو ${(c=>c+(c>=3&&c<=10?' سنتات':' سنتًا'))(Math.max(1,Math.round(n*0.35)))}`;
   if(!origin()) s+=' · <span class="err">حدد موقعك لحساب المسافة</span>';
   $('status').innerHTML=s;
 }
@@ -656,13 +695,13 @@ async function refresh(force){
   }
   busy=true; $('btnRefresh').disabled=true; $('prog').style.display='block';
   try{
-    let run = LS.get('pendingRun',null);
+    let run = LS.get(K('pendingRun'),null);
     if(!run || Date.now()-run.started>20*60000){
-      updateStatus(`جارٍ بدء الجلب لـ ${enabled.length} حديقة…`);
+      updateStatus(`جارٍ بدء الجلب لـ ${enabled.length} ${CATS[cat].one}…`);
       const r = await api(`/acts/${encodeURIComponent(settings.actor)}/runs`,{
         method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(buildInput(enabled))});
       run={id:r.data.id,ds:r.data.defaultDatasetId,started:Date.now()};
-      LS.set('pendingRun',run);
+      LS.set(K('pendingRun'),run);
     }
     let status='RUNNING', items=[];
     while(true){
@@ -676,16 +715,16 @@ async function refresh(force){
       if(['SUCCEEDED','FAILED','ABORTED','TIMED-OUT','TIMING-OUT','ABORTING'].includes(status)) break;
       await sleep(5000);
     }
-    LS.set('pendingRun',null);
+    LS.set(K('pendingRun'),null);
     if(status!=='SUCCEEDED' && !items.length) throw new Error('انتهى التشغيل بحالة '+status);
     cache={time:Date.now(),items};
-    LS.set('cache',cache);
+    LS.set(K('cache'),cache);
     busy=false; render();
     if(status!=='SUCCEEDED') updateStatus(`<span class="err">انتهى الجلب بحالة ${status}، والمعروض ما وصل فقط.</span>`);
   }catch(e){
     console.error(e);
     busy=false;
-    if(/401|403|token/i.test(e.message)) LS.set('pendingRun',null);
+    if(/401|403|token/i.test(e.message)) LS.set(K('pendingRun'),null);
     let hint='';
     if(/403/.test(e.message)) hint='<br>الحل: افتح صفحة الأداة في Apify مرة واحدة واضغط <b>Try for free</b> ثم <b>Start</b> لتوافق على شروطها: <a href="https://console.apify.com/actors/nwua9Gu5YrADL7ZDj" target="_blank">افتح الأداة</a>';
     if(/401/.test(e.message)) hint='<br>رمز Apify غير صحيح أو محذوف. أنشئ رمزًا جديدًا وضعه في الإعدادات.';
@@ -722,8 +761,8 @@ function renderParks(){
   parks.forEach((p,i)=>{
     const d=document.createElement('div'); d.className='pitem';
     d.innerHTML=`<input type="checkbox" ${p.on?'checked':''}><span>${p.name}</span><button>حذف</button>`;
-    d.querySelector('input').onchange=e=>{p.on=e.target.checked;LS.set('parks',parks);renderParks();render();};
-    d.querySelector('button').onclick=()=>{ if(confirm('حذف '+p.name+'؟')){parks.splice(i,1);LS.set('parks',parks);renderParks();render();} };
+    d.querySelector('input').onchange=e=>{p.on=e.target.checked;LS.set(K('parks'),parks);renderParks();render();};
+    d.querySelector('button').onclick=()=>{ if(confirm('حذف '+p.name+'؟')){parks.splice(i,1);LS.set(K('parks'),parks);renderParks();render();} };
     box.appendChild(d);
   });
 }
@@ -760,9 +799,9 @@ $('btnAdd').onclick=()=>{
   if(!name||!/^https?:\/\//.test(url)){ alert('اكتب الاسم والصق رابطًا صحيحًا من خرائط Google'); return; }
   const c=coordsFromUrl(url);
   parks.push({id:'u'+Date.now(),name,en:name,url,lat:c?c.lat:null,lng:c?c.lng:null,on:true});
-  LS.set('parks',parks); setTimeout(fetchAreas,500); $('newName').value=''; $('newUrl').value=''; renderParks(); render();
+  LS.set(K('parks'),parks); setTimeout(fetchAreas,500); $('newName').value=''; $('newUrl').value=''; renderParks(); render();
 };
-$('btnReset').onclick=()=>{ if(confirm('استعادة القائمة الأصلية (30 حديقة)؟ ستُحذف إضافاتك.')){ parks=DEFAULT_PARKS.map(p=>({...p})); LS.set('parks',parks); renderParks(); render(); } };
+$('btnReset').onclick=()=>{ if(confirm('استعادة القائمة الأصلية؟ ستُحذف إضافاتك.')){ parks=CATS[cat].defaults(); LS.set(K('parks'),parks); setTimeout(fetchAreas,500); renderParks(); render(); } };
 document.querySelectorAll('#sort button').forEach(b=>{
   b.classList.toggle('on',b.dataset.s===sortMode);
   b.onclick=()=>{sortMode=b.dataset.s;LS.set('sort',sortMode);document.querySelectorAll('#sort button').forEach(x=>x.classList.toggle('on',x===b));render();};
@@ -781,7 +820,12 @@ async function fbLoad(){
   return fb;
 }
 const stateRef=()=>fb.FS.doc(fb.db,'tasmee3',fbUser.uid,'hadaiq','state');
-function snapshot(){ return JSON.parse(JSON.stringify({updated:localUpdated()||Date.now(),parks,settings,sort:sortMode,cache:cache||null})); }
+function snapshot(){
+  const g=k=>LS.get(k,null);
+  return JSON.parse(JSON.stringify({updated:localUpdated()||Date.now(),settings,sort:sortMode,
+    parks: cat==='parks'?parks:(g('parks')||CATS.parks.defaults()), cache: cat==='parks'?(cache||null):g('cache'),
+    malls: cat==='malls'?parks:(g('m_parks')||CATS.malls.defaults()), mcache: cat==='malls'?(cache||null):g('m_cache')}));
+}
 function showSync(state,msg){
   const t={off:'سجّل الدخول بحساب «تسميع» نفسه لتتزامن الإعدادات بين أجهزتك.',
            ok:'✓ تلقائية: موقع البيت ورمز Apify والقائمة وآخر نتيجة تظهر في كل أجهزتك'+(fbUser?' ('+fbUser.email+')':'')+'.',
@@ -811,10 +855,15 @@ function applyRemote(r){
     settings=fixActor(Object.assign({},DEFAULT_SETTINGS,r.settings||{}));
     let mergedBack=false;
     for(const k of ['token','home']){ if(!settings[k] && loc[k]){ settings[k]=loc[k]; mergedBack=true; } }
-    if(Array.isArray(r.parks) && r.parks.length) parks=r.parks;
     if(r.sort) sortMode=r.sort;
-    if(r.cache && (!cache || r.cache.time>=cache.time)) cache=r.cache;
-    LS.set('settings',settings); LS.set('parks',parks); LS.set('sort',sortMode); if(cache) LS.set('cache',cache);
+    const newer=(rc,lc)=>rc && (!lc || rc.time>=lc.time);
+    if(Array.isArray(r.parks) && r.parks.length) LS.set('parks',r.parks);
+    if(newer(r.cache,LS.get('cache',null))) LS.set('cache',r.cache);
+    if(Array.isArray(r.malls) && r.malls.length) LS.set('m_parks',r.malls);
+    if(newer(r.mcache,LS.get('m_cache',null))) LS.set('m_cache',r.mcache);
+    LS.set('settings',settings); LS.set('sort',sortMode);
+    parks = LS.get(K('parks'),null) || CATS[cat].defaults();
+    cache = LS.get(K('cache'),null);
     try{localStorage.setItem('hadaiq_updated',String(mergedBack?Date.now():(r.updated||Date.now())))}catch(e){}
     document.querySelectorAll('#sort button').forEach(b=>b.classList.toggle('on',b.dataset.s===sortMode));
     fillSettings(); renderParks(); render._fitted=false; render();
@@ -857,6 +906,21 @@ $('btnLogin').onclick=async()=>{
   $('btnLogin').disabled=false;
 };
 
+function applyCatUI(){
+  $('appTitle').textContent=CATS[cat].title; $('appSub').textContent=CATS[cat].sub; $('plistTitle').textContent=CATS[cat].list;
+  document.title=CATS[cat].title.replace(/^\S+\s/,'');
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.c===cat));
+}
+function switchCat(c){
+  if(c===cat || busy) return;
+  cat=c; try{localStorage.setItem('hadaiq_cat',c)}catch(e){}
+  parks = LS.get(K('parks'),null) || CATS[cat].defaults();
+  cache = LS.get(K('cache'),null);
+  applyCatUI(); renderParks(); render();
+  setTimeout(fetchAreas,500);
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>switchCat(b.dataset.c));
+applyCatUI();
 $('optSuggest').onclick=()=>{ settings.suggest=!settings.suggest; LS.set('settings',settings); render(); };
 $('optOpen').onclick=()=>{ settings.openOnly=!settings.openOnly; LS.set('settings',settings); render(); };
 try{
@@ -872,7 +936,7 @@ setTimeout(fetchAreas,1500);
 if(!settings.token) $('settings').open=true;
 showSync('busy');
 initSync();
-if(LS.get('pendingRun',null)) refresh(true);              // resume an unfinished fetch
+if(LS.get(K('pendingRun'),null)) refresh(true);              // resume an unfinished fetch
 getLoc().then(p=>{here=p;render();}).catch(()=>{});      // try current location quietly
 </script>
 </body>
