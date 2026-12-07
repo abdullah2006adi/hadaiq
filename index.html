@@ -73,7 +73,7 @@
 <body>
 <header>
   <h1>🌿 زحمة الحدائق</h1>
-  <p>أين أذهب الآن؟ الحدائق مرتبة حسب الزحمة والمسافة</p>
+  <p>أين أذهب الآن؟ الحدائق مرتبة حسب الزحمة والمسافة <span style="opacity:.6;font-size:12px">· الإصدار ٧</span></p>
 </header>
 <main>
   <div class="bar">
@@ -472,7 +472,10 @@ async function refresh(force){
     console.error(e);
     busy=false;
     if(/401|403|token/i.test(e.message)) LS.set('pendingRun',null);
-    updateStatus(`<span class="err">تعذّر الجلب: ${e.message}</span>`);
+    let hint='';
+    if(/403/.test(e.message)) hint='<br>الحل: افتح صفحة الأداة في Apify مرة واحدة واضغط <b>Try for free</b> ثم <b>Start</b> لتوافق على شروطها: <a href="https://console.apify.com/actors/nwua9Gu5YrADL7ZDj" target="_blank">افتح الأداة</a>';
+    if(/401/.test(e.message)) hint='<br>رمز Apify غير صحيح أو محذوف. أنشئ رمزًا جديدًا وضعه في الإعدادات.';
+    updateStatus(`<span class="err">تعذّر الجلب (${settings.actor}): ${e.message}${hint}</span>`);
   }finally{
     busy=false; $('btnRefresh').disabled=false; $('prog').style.display='none';
   }
