@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>زحمة الحدائق</title>
 <meta name="theme-color" content="#f4f9ff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="64x64" href="icons/icon-64.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="زحمة">
+<meta name="application-name" content="زحمة">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">
@@ -42,6 +48,8 @@ bdi{font-variant-numeric:tabular-nums}
 .top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.62);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid rgba(255,255,255,.8);box-shadow:0 10px 30px -22px rgba(60,72,140,.35)}
 .topin{display:flex;align-items:center;gap:18px;padding:12px clamp(14px,2.2vw,32px);flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logoimg{width:48px;height:48px;flex:0 0 48px;filter:drop-shadow(0 6px 10px rgba(60,72,140,.25));transition:transform .3s}
+.brand:hover .logoimg{transform:translateY(-2px) rotate(-3deg)}
 .logo{width:42px;height:42px;perspective:200px;flex:0 0 42px;border-radius:13px;background:linear-gradient(145deg,#ffffff,#eef3fb);box-shadow:var(--clay-sm);display:grid;place-items:center}
 .logo .cube{width:30px;height:30px;position:relative;transform-style:preserve-3d;transform:rotateX(52deg) rotateZ(45deg);animation:float 6s ease-in-out infinite}
 .logo .p{position:absolute;bottom:3px;width:7px;border-radius:2px}
@@ -199,7 +207,7 @@ input.rtl{direction:rtl;text-align:right}
 <header class="top">
   <div class="topin">
     <div class="brand">
-      <div class="logo" aria-hidden="true"><div class="cube"><i class="p p1"></i><i class="p p2"></i><i class="p p3"></i></div></div>
+      <img class="logoimg" src="icons/icon-96.png" alt="" width="48" height="48">
       <div class="wm"><span id="appTitle">زحمة الحدائق</span><small>أين أذهب الآن؟</small></div>
     </div>
     <nav class="seg" id="tabs">
@@ -297,7 +305,7 @@ input.rtl{direction:rtl;text-align:right}
       <div class="plist" id="plist"></div>
     </details>
   </section>
-  <div class="ver">الإصدار ١٤</div>
+  <div class="ver">الإصدار ١٥</div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -1146,5 +1154,6 @@ initSync();
 if(LS.get(K('pendingRun'),null)) refresh(true);              // resume an unfinished fetch
 getLoc().then(p=>{here=p;render();}).catch(()=>{});      // try current location quietly
 </script>
+<script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>
