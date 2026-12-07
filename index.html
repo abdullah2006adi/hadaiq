@@ -172,20 +172,20 @@ main{padding:20px clamp(14px,2.2vw,32px) 40px}
 /* results */
 .sechead{display:flex;align-items:baseline;gap:10px;margin:24px 4px 12px}
 .sechead h2{margin:0;font-family:var(--display);font-size:20px;font-weight:700}
-.list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px}
-@media (max-width:1500px){.list{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:1100px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:640px){.list{grid-template-columns:1fr}}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px 12px}
+@media (min-width:1700px){.list{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-width:700px){.list{grid-template-columns:1fr}}
 .list>.it{display:block;min-width:0;perspective:900px;cursor:pointer;user-select:none}
 .list .empty{grid-column:1/-1;text-align:center;color:var(--ink2);padding:34px;border:1.5px dashed var(--line2);border-radius:var(--r-lg);background:rgba(255,255,255,.55)}
 .park{background:rgba(255,255,255,.74);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.9);border-radius:var(--r-md);padding:8px 10px;display:flex;gap:10px;align-items:center;min-height:52px;box-shadow:var(--clay-sm);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
 .list>.it:hover .park,.list>.it.sel .park{transform:rotateX(7deg) translateY(-3px) translateZ(10px);box-shadow:inset 0 1px 0 #fff,0 22px 34px -18px rgba(60,72,140,.4)}
 .rank{flex:0 0 26px;height:26px;border-radius:9px;background:linear-gradient(180deg,#fff,#eef2fa);box-shadow:inset 0 -2px 0 rgba(120,135,180,.15);display:grid;place-items:center;font-weight:700;font-size:12.5px;color:var(--ink2)}
 .list>.it:nth-child(-n+3) .rank{background:var(--grad);color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.1),inset 0 2px 0 rgba(255,255,255,.35)}
-.pname{font-weight:600;font-size:16px;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.park{gap:9px!important;padding:9px 11px!important;min-height:50px!important}
-.park .track{flex:0 0 74px!important;height:9px!important}
-.park .dist{margin-inline-start:auto;flex:0 0 auto;font-size:13.5px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.pname{font-weight:600;font-size:17px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .park{display:grid!important;grid-template-columns:28px minmax(0,1fr) 62px 58px;gap:9px!important;padding:10px 12px!important;min-height:54px!important}
+.list .park .rank{width:28px;height:28px;font-size:13.5px}
+.list .park .track{width:62px;height:10px!important}
+.park .dist{font-size:14.5px;font-weight:600;color:var(--ink2);white-space:nowrap;text-align:left}
 .park .dist bdi{font-weight:700;color:var(--ink)}
 /* info popover */
 .pop{position:fixed;z-index:60;width:330px;max-width:calc(100vw - 20px);background:rgba(255,255,255,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid #fff;border-radius:20px;box-shadow:0 30px 60px -20px rgba(40,52,120,.45),0 8px 18px -8px rgba(40,52,120,.2);padding:16px;animation:popin .18s cubic-bezier(.2,.8,.2,1);transform-origin:top right}
@@ -366,7 +366,7 @@ input.rtl{direction:rtl;text-align:right}
       <div class="plist" id="plist"></div>
     </details>
   </section>
-  <div class="ver">الإصدار ١٨</div>
+  <div class="ver">الإصدار ١٩</div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -637,10 +637,7 @@ function octagon(lat,lng,r){
 function initMap(){
   mapObj=new maplibregl.Map({
     container:'map',
-    style:{version:8,
-      sources:{base:{type:'raster',tileSize:256,maxzoom:19,attribution:'© OpenStreetMap © CARTO',
-        tiles:['a','b','c','d'].map(s=>`https://${s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png`)}},
-      layers:[{id:'bg',type:'background',paint:{'background-color':'#eef2f9'}},{id:'base',type:'raster',source:'base',paint:{'raster-saturation':-0.55,'raster-contrast':-0.12,'raster-brightness-min':0.06}}]},
+    style:'https://tiles.openfreemap.org/styles/positron',
     bounds:QBOUNDS, fitBoundsOptions:{padding:30}, maxBounds:[[50.2,24.1],[52.2,26.6]],
     pitch:50, bearing:-16, maxPitch:70, attributionControl:{compact:true},
     cooperativeGestures:true,
@@ -1035,7 +1032,7 @@ function render(){
     el.onmouseenter=()=>hoverPlace(i,true); el.onmouseleave=()=>hoverPlace(i,false);
     el.onclick=e=>openPop(i,e);
     const dist = x.d!=null ? `<span class="dist">🚗 <bdi>${x.d<10?x.d.toFixed(1):Math.round(x.d)}</bdi> كم</span>` : '';
-    el.innerHTML = `<div class="park"><span class="rank">${i+1}</span><span class="pname">${x.p.name}</span>${crowdBar(x)}${dist}</div>`;
+    el.innerHTML = `<div class="park"><span class="rank">${i+1}</span><span class="pname" title="${x.p.name}">${x.p.name}</span>${crowdBar(x)}${dist}</div>`;
     list.appendChild(el);
   });
   if(cache && !rows.length) list.innerHTML='<div class="empty">لا توجد نتائج مطابقة.</div>';
