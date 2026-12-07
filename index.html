@@ -118,10 +118,11 @@
 
     <label>🔄 المزامنة بين الأجهزة</label>
     <div class="hint" id="syncInfo"></div>
-    <div id="syncLink" style="display:none">
-      <input type="password" id="ghKey" placeholder="github_pat_...">
-      <div class="hint">هو مفتاح GitHub نفسه الذي تستخدمه في صفحة «مواقعي». إن كانت «مواقعي» مربوطة على هذا المتصفح فلن تحتاج إدخاله.</div>
-      <div class="row"><button class="ghost" id="btnGhKey">🔗 ربط هذا الجهاز</button></div>
+    <div id="syncLogin" style="display:none">
+      <label>البريد الإلكتروني</label><input type="text" id="lgEmail" autocomplete="username">
+      <label>كلمة المرور</label><input type="password" id="lgPass" autocomplete="current-password">
+      <div class="row"><button class="ghost" id="btnLogin">دخول</button><span id="lgErr" class="hint err"></span></div>
+      <div class="hint">مرة واحدة فقط على كل جهاز. وإن كنت داخلًا في «تسميع» أو «مواقعي» على هذا المتصفح فأنت داخل هنا تلقائيًا.</div>
     </div>
   </details>
 
@@ -498,81 +499,45 @@ document.querySelectorAll('#sort button').forEach(b=>{
   b.onclick=()=>{sortMode=b.dataset.s;LS.set('sort',sortMode);document.querySelectorAll('#sort button').forEach(x=>x.classList.toggle('on',x===b));render();};
 });
 
-/* ---------- automatic sync between devices (GitHub, encrypted) ---------- */
-const GH_API='https://api.github.com/repos/abdullah2006adi/hadaiq/contents/sync.enc';
-const ghToken=()=>{try{return localStorage.getItem('mawaqi-token')||''}catch(e){return ''}};
+/* ---------- automatic sync between devices: same Firebase account as «تسميع» و«مواقعي» ---------- */
+const FB_BASE='https://www.gstatic.com/firebasejs/10.12.2/';
+const FB_CFG={apiKey:'AIzaSyCSC9ZNWNNbD7mBjQVY7Gn-JrYuaavUvGw',authDomain:'tasmee3-5c661.firebaseapp.com',projectId:'tasmee3-5c661',storageBucket:'tasmee3-5c661.firebasestorage.app',messagingSenderId:'600444483772',appId:'1:600444483772:web:e6a21ea05c1300b84678b9'};
 const localUpdated=()=>{try{return Number(localStorage.getItem('hadaiq_updated')||0)}catch(e){return 0}};
-const enc=new TextEncoder(), dec=new TextDecoder();
-function bytesToB64(b){let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s);}
-function b64ToBytes(s){const bin=atob((s||'').replace(/\s/g,''));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
-async function syncKey(){
-  const h=await crypto.subtle.digest('SHA-256',enc.encode('hadaiq-sync-v1|'+ghToken()));
-  return crypto.subtle.importKey('raw',h,'AES-GCM',false,['encrypt','decrypt']);
+let fb=null, fbUser=null, unsubDoc=null, syncReady=false;
+async function fbLoad(){
+  if(fb) return fb;
+  const [A,AU,FS]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f=>import(FB_BASE+f)));
+  const app=(A.getApps?A.getApps():[]).find(x=>x.name==='tasmee3')||A.initializeApp(FB_CFG,'tasmee3');
+  fb={AU,FS,auth:AU.getAuth(app),db:FS.getFirestore(app)};
+  return fb;
 }
-async function seal(obj){
-  const iv=crypto.getRandomValues(new Uint8Array(12));
-  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await syncKey(),enc.encode(JSON.stringify(obj))));
-  return JSON.stringify({v:1,iv:bytesToB64(iv),ct:bytesToB64(ct)});
-}
-async function unseal(text){
-  const j=JSON.parse(text);
-  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64ToBytes(j.iv)},await syncKey(),b64ToBytes(j.ct));
-  return JSON.parse(dec.decode(pt));
-}
-const ghHeaders=()=>({Accept:'application/vnd.github+json',Authorization:'Bearer '+ghToken(),'Content-Type':'application/json'});
-async function ghRead(){
-  const r=await fetch(GH_API+'?ref=main',{headers:ghHeaders(),cache:'no-store'});
-  if(r.status===404) return null;
-  if(!r.ok){const e=new Error('gh '+r.status);e.status=r.status;throw e;}
-  const j=await r.json();
-  return {sha:j.sha,text:dec.decode(b64ToBytes(j.content))};
-}
-async function ghWrite(text,sha){
-  const body={message:'مزامنة إعدادات زحمة الحدائق',content:bytesToB64(enc.encode(text)),branch:'main'};
-  if(sha) body.sha=sha;
-  const r=await fetch(GH_API,{method:'PUT',headers:ghHeaders(),body:JSON.stringify(body)});
-  if(!r.ok){const e=new Error('gh '+r.status);e.status=r.status;throw e;}
-}
-function snapshot(){ return {updated:localUpdated()||Date.now(),parks,settings,sort:sortMode,cache}; }
-let syncState='off', syncMsg='';
+const stateRef=()=>fb.FS.doc(fb.db,'tasmee3',fbUser.uid,'hadaiq','state');
+function snapshot(){ return JSON.parse(JSON.stringify({updated:localUpdated()||Date.now(),parks,settings,sort:sortMode,cache:cache||null})); }
 function showSync(state,msg){
-  syncState=state; syncMsg=msg||'';
-  const t={off:'غير مربوطة على هذا الجهاز. أدخل مفتاح GitHub لتتزامن الإعدادات تلقائيًا.',
-           ok:'✓ تعمل تلقائيًا: موقع البيت ورمز Apify والقائمة وآخر نتيجة تتزامن بين أجهزتك.',
+  const t={off:'سجّل الدخول بحساب «تسميع» نفسه لتتزامن الإعدادات بين أجهزتك.',
+           ok:'✓ تلقائية: موقع البيت ورمز Apify والقائمة وآخر نتيجة تظهر في كل أجهزتك'+(fbUser?' ('+fbUser.email+')':'')+'.',
            busy:'جارٍ المزامنة…', error:'⚠️ '+(msg||'تعذّرت المزامنة.')}[state];
-  if($('syncInfo')){ $('syncInfo').textContent=t; $('syncInfo').className='hint'+(state==='error'?' err':''); }
-  if($('syncLink')) $('syncLink').style.display = ghToken()?'none':'block';
+  $('syncInfo').textContent=t; $('syncInfo').className='hint'+(state==='error'?' err':'');
+  $('syncLogin').style.display=(state==='off')?'block':'none';
 }
-function explainGh(e){
-  const s=e&&e.status;
-  if(s===401) return 'مفتاح GitHub غير صحيح أو انتهت صلاحيته.';
-  if(s===403||s===404) return 'مفتاح GitHub لا يملك صلاحية الكتابة على المستودع hadaiq.';
-  return 'تعذّر الاتصال بـ GitHub، ستُعاد المحاولة تلقائيًا.';
+function fbErr(e){
+  const c=(e&&e.code)||'';
+  if(c.includes('permission-denied')) return 'قاعدة البيانات رفضت الحفظ (صلاحيات Firestore).';
+  if(c.includes('invalid-credential')||c.includes('wrong-password')||c.includes('user-not-found')||c.includes('invalid-email')) return 'البريد أو كلمة المرور غير صحيحة.';
+  if(c.includes('too-many-requests')) return 'محاولات كثيرة، انتظر قليلًا.';
+  return 'تعذّر الاتصال، ستُعاد المحاولة تلقائيًا.';
 }
-let syncTimer=null, syncChain=Promise.resolve();
-function scheduleSync(){
-  if(!ghToken()) return;
-  clearTimeout(syncTimer);
-  syncTimer=setTimeout(()=>{ syncChain=syncChain.then(pushSync).catch(()=>{}); },1500);
-}
+let syncTimer=null;
+function scheduleSync(){ if(!fbUser||!syncReady) return; clearTimeout(syncTimer); syncTimer=setTimeout(pushSync,1200); }
 async function pushSync(){
-  if(!ghToken()) return;
+  if(!fbUser||!syncReady) return;
   showSync('busy');
-  for(let i=0;i<3;i++){
-    try{
-      const cur=await ghRead();
-      await ghWrite(await seal(snapshot()),cur&&cur.sha);
-      showSync('ok'); return;
-    }catch(e){
-      if((e.status===409||e.status===422)&&i<2) continue;
-      showSync('error',explainGh(e)); throw e;
-    }
-  }
+  try{ await fb.FS.setDoc(stateRef(),snapshot()); showSync('ok'); }
+  catch(e){ showSync('error',fbErr(e)); }
 }
 function applyRemote(r){
   applyingRemote=true;
   try{
-    // keep local values that the other device has not set yet
     const loc=settings;
     settings=Object.assign({},DEFAULT_SETTINGS,r.settings||{});
     let mergedBack=false;
@@ -581,45 +546,54 @@ function applyRemote(r){
     if(r.sort) sortMode=r.sort;
     if(r.cache && (!cache || r.cache.time>=cache.time)) cache=r.cache;
     LS.set('settings',settings); LS.set('parks',parks); LS.set('sort',sortMode); if(cache) LS.set('cache',cache);
-    try{localStorage.setItem('hadaiq_updated',String(r.updated||Date.now()))}catch(e){}
+    try{localStorage.setItem('hadaiq_updated',String(mergedBack?Date.now():(r.updated||Date.now())))}catch(e){}
     document.querySelectorAll('#sort button').forEach(b=>b.classList.toggle('on',b.dataset.s===sortMode));
     fillSettings(); renderParks(); render._fitted=false; render();
     return mergedBack;
   }finally{ applyingRemote=false; }
 }
-let lastPull=0;
-async function pullSync(){
-  if(!ghToken()){ showSync('off'); return; }
-  lastPull=Date.now();
-  showSync('busy');
+async function startSync(u){
+  fbUser=u; syncReady=false; showSync('busy');
   try{
-    const cur=await ghRead();
-    if(!cur){ await pushSync(); return; }
-    let remote=null;
-    try{ remote=await unseal(cur.text); }catch(e){ remote=null; }   // key changed → rewrite with this device's data
-    if(!remote){ await pushSync(); return; }
-    if((remote.updated||0) > localUpdated()){
-      if(applyRemote(remote)){ try{localStorage.setItem('hadaiq_updated',String(Date.now()))}catch(e){} await pushSync(); }
-    } else if(localUpdated() > (remote.updated||0)){
-      await pushSync();
-    }
+    const snap=await fb.FS.getDoc(stateRef());
+    const remote=snap.exists()?snap.data():null;
+    syncReady=true;
+    if(!remote || localUpdated()>(remote.updated||0)){ await pushSync(); }
+    else if((remote.updated||0)>localUpdated()){ if(applyRemote(remote)) await pushSync(); }
     showSync('ok');
-  }catch(e){ showSync('error',explainGh(e)); }
+    if(unsubDoc) unsubDoc();
+    unsubDoc=fb.FS.onSnapshot(stateRef(),s=>{
+      if(s.metadata&&s.metadata.hasPendingWrites) return;
+      if(!s.exists()) return;
+      const r=s.data();
+      if((r.updated||0)>localUpdated()){ if(applyRemote(r)) scheduleSync(); }
+    },e=>showSync('error',fbErr(e)));
+  }catch(e){ showSync('error',fbErr(e)); }
 }
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && Date.now()-lastPull>30000) pullSync(); });
-$('btnGhKey').onclick=async()=>{
-  const k=$('ghKey').value.trim();
-  if(!k){ alert('الصق مفتاح GitHub أولًا'); return; }
-  try{ localStorage.setItem('mawaqi-token',k); }catch(e){}
-  $('ghKey').value='';
-  await pullSync();
+async function initSync(){
+  try{
+    await fbLoad();
+    fb.AU.onAuthStateChanged(fb.auth,u=>{
+      if(u){ if(!fbUser||fbUser.uid!==u.uid) startSync({uid:u.uid,email:u.email}); }
+      else { if(unsubDoc) unsubDoc(); unsubDoc=null; fbUser=null; syncReady=false; showSync('off'); }
+    });
+  }catch(e){ showSync('error','تعذّر تحميل المزامنة.'); }
+}
+$('btnLogin').onclick=async()=>{
+  const em=$('lgEmail').value.trim(), pw=$('lgPass').value;
+  if(!em||!pw) return;
+  $('btnLogin').disabled=true; $('lgErr').textContent='';
+  try{ await fbLoad(); await fb.AU.signInWithEmailAndPassword(fb.auth,em,pw); $('lgPass').value=''; }
+  catch(e){ $('lgErr').textContent=fbErr(e); }
+  $('btnLogin').disabled=false;
 };
 
 try{ initMap(); }catch(e){ $('map').style.display='none'; }
 fillSettings(); renderParks(); render();
 if(!settings.token) $('settings').open=true;
-showSync(ghToken()?'busy':'off');
-pullSync().finally(()=>{ if(LS.get('pendingRun',null)) refresh(true); });   // sync first, then resume any unfinished fetch
+showSync('busy');
+initSync();
+if(LS.get('pendingRun',null)) refresh(true);              // resume an unfinished fetch
 getLoc().then(p=>{here=p;render();}).catch(()=>{});      // try current location quietly
 </script>
 </body>
