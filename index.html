@@ -153,8 +153,8 @@ main{padding:20px clamp(14px,2.2vw,32px) 40px}
 .rank{flex:0 0 26px;height:26px;border-radius:9px;background:linear-gradient(180deg,#fff,#eef2fa);box-shadow:inset 0 -2px 0 rgba(120,135,180,.15);display:grid;place-items:center;font-weight:700;font-size:12.5px;color:var(--ink2)}
 .list>a:nth-child(-n+3) .rank{background:var(--grad);color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.1),inset 0 2px 0 rgba(255,255,255,.35)}
 .pname{font-weight:600;font-size:14.5px;flex:1 1 0;min-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.track{display:block;align-self:center;position:relative;flex:0 0 96px;height:9px;background:#edf0f7;border-radius:6px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(60,72,140,.12)}
-.track i{position:absolute;top:0;bottom:0;right:0;border-radius:6px}
+.track{display:block;align-self:center;position:relative;flex:0 0 100px;height:10px;background:#edf0f7;border-radius:3px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(60,72,140,.12)}
+.track i{position:absolute;top:0;bottom:0;right:0;border-radius:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.08)}
 .track .u{background:linear-gradient(180deg,#a5b4d6,#7f8fb8)}
 .track .up{background:var(--vg)}
 .track .down{background:var(--qg);top:2px;bottom:2px}
@@ -297,7 +297,7 @@ input.rtl{direction:rtl;text-align:right}
       <div class="plist" id="plist"></div>
     </details>
   </section>
-  <div class="ver">الإصدار ١٣</div>
+  <div class="ver">الإصدار ١٤</div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -806,9 +806,14 @@ function render(){
     let bar='<span class="track nodata" title="لا بيانات زحمة"></span>';
     if(U!=null || N!=null){
       const u=U??N, n=N??U;
-      let segs=`<i class="u" style="width:${Math.min(100,u)}%"></i>`;
-      if(n>u) segs+=`<i class="up" style="right:${u}%;width:${Math.min(100,n)-u}%"></i>`;
-      else if(n<u) segs+=`<i class="down" style="width:${n}%"></i>`;
+      // one rectangle; the usual (slate) blends smoothly into red (above usual) or green (below usual)
+      const SL='#8f9cc4', RD='#f43f5e', GR='#34d399';
+      const w=Math.max(2,Math.min(100,Math.max(u,n)));
+      let g;
+      if(n>u){ const k=u/n*100; g=`linear-gradient(to left, ${SL} 0%, ${SL} ${Math.max(0,k-12)}%, ${RD} ${Math.min(100,k+12)}%, ${RD} 100%)`; }
+      else if(n<u){ const k=n/u*100; g=`linear-gradient(to left, ${GR} 0%, ${GR} ${Math.max(0,k-12)}%, ${SL} ${Math.min(100,k+12)}%, ${SL} 100%)`; }
+      else g=SL;
+      let segs=`<i style="width:${w}%;background:${g}"></i>`;
       bar=`<span class="track" title="الغامق: المعتاد · الأحمر: زيادة على المعتاد · الأخضر: الآن أقل من المعتاد">${segs}</span>`;
       const trend = (U!=null&&N!=null&&N!==U) ? (N>U?'<b class="tu">▲</b>':'<b class="td">▼</b>') : '';
       chips.push(`<span class="c crowd" style="background:${L_.c}" title="الزحمة الآن: ${L_.l}${x.lv.text?' · مباشر: '+x.lv.text:''}">${trend}${N!=null?pc(N):'—'}</span>`);
