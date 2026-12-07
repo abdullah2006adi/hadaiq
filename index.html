@@ -62,6 +62,12 @@
   .prog i{display:block;height:100%;width:30%;background:var(--brand);animation:mv 1.2s linear infinite}
   @keyframes mv{from{margin-right:-30%}to{margin-right:100%}}
   .leaflet-container{font-family:Tajawal,sans-serif}
+  .pickbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:-4px 0 10px}
+  .pickbar button{padding:8px 12px;font-size:14px}
+  #map.picking{outline:3px solid #2563eb;cursor:crosshair}
+  #map.picking .leaflet-interactive{cursor:crosshair}
+  .bar .ghost.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .homeIcon{font-size:26px;line-height:26px;text-align:center;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
 </style>
 </head>
 <body>
@@ -72,7 +78,8 @@
 <main>
   <div class="bar">
     <button class="primary" id="btnRefresh">🔄 حدّث الزحمة الآن</button>
-    <button class="ghost" id="btnLoc" title="احسب المسافة من موقعي الحالي">📍 موقعي</button>
+    <button class="ghost" id="btnHomeO" title="احسب المسافة من البيت">🏠 من البيت</button>
+    <button class="ghost" id="btnLoc" title="احسب المسافة من موقعي الحالي">📍 من موقعي</button>
   </div>
   <div class="prog" id="prog"><i></i></div>
   <div class="status" id="status"></div>
@@ -84,6 +91,7 @@
   </div>
 
   <div id="map"></div>
+  <div class="pickbar"><button class="ghost" id="btnPick">📌 حدّد موقع البيت على الخريطة</button><span id="pickHint" class="hint"></span></div>
   <div class="legend">
     <span><i class="dot" style="background:var(--g)"></i>هادئة</span>
     <span><i class="dot" style="background:var(--y)"></i>متوسطة</span>
@@ -111,6 +119,7 @@
     <div class="hint" id="homeInfo"></div>
     <div class="row">
       <button class="ghost" id="btnSetHome">🏠 اجعل موقعي الحالي هو البيت</button>
+      <button class="ghost" id="btnPick2">📌 حدّده على الخريطة</button>
       <button class="ghost" id="btnClearHome">مسح</button>
     </div>
 
@@ -209,7 +218,16 @@ function km(a,b){
   const s=Math.sin(dLat/2)**2+Math.cos(toR(a.lat))*Math.cos(toR(b.lat))*Math.sin(dLng/2)**2;
   return 2*R*Math.asin(Math.sqrt(s));
 }
-function origin(){ return here || settings.home; }
+let originMode = LS.get('originMode','home');   // 'home' or 'here' (this device only)
+function origin(){
+  if(originMode==='here' && here) return here;
+  return settings.home || here;
+}
+function markOrigin(){
+  const h=$('btnHomeO'), l=$('btnLoc'); if(!h) return;
+  const o=origin(); const usingHome = o && o===settings.home;
+  h.classList.toggle('on', !!usingHome); l.classList.toggle('on', !!o && !usingHome);
+}
 
 /* ---------- normalising actor output ---------- */
 const DAY_KEYS={mo:'monday',tu:'tuesday',we:'wednesday',th:'thursday',fr:'friday',sa:'saturday',su:'sunday'};
@@ -290,6 +308,7 @@ function initMap(){
   mapObj = L.map('map',{zoomControl:true,attributionControl:true}).setView([25.32,51.50],10);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(mapObj);
   layer = L.layerGroup().addTo(mapObj);
+  mapObj.on('click',e=>{ if(!picking) return; setHome({lat:e.latlng.lat,lng:e.latlng.lng}); stopPick(); });
 }
 function render(){
   const recs = cache ? matchResults(cache.items||[]) : {};
@@ -341,10 +360,17 @@ function render(){
       const lv=level(x.crowd);
       L.circleMarker([x.p.lat,x.p.lng],{radius:10,color:'#fff',weight:2,fillColor:lv.hex,fillOpacity:.95})
         .bindPopup(`<b>${i+1}. ${x.p.name}</b><br>${lv.l}${x.crowd!=null?' ('+x.crowd+'%)':''}${x.lv.text?'<br>مباشر: '+x.lv.text:''}<br><a href="${x.p.url}" target="_blank">افتح في الخرائط</a>`)
+        .on('click',e=>{ if(picking){ e.target.closePopup(); setHome(e.latlng); stopPick(); } })
         .addTo(layer);
       pts.push([x.p.lat,x.p.lng]);
     });
-    if(o){ L.circleMarker([o.lat,o.lng],{radius:7,color:'#fff',weight:2,fillColor:'#2563eb',fillOpacity:1}).bindPopup(here?'موقعك الحالي':'البيت').addTo(layer); }
+    if(here){ L.circleMarker([here.lat,here.lng],{radius:7,color:'#fff',weight:2,fillColor:'#2563eb',fillOpacity:1}).bindPopup('موقعك الحالي').addTo(layer); }
+    if(settings.home){
+      const hm=L.marker([settings.home.lat,settings.home.lng],{draggable:true,icon:L.divIcon({className:'homeIcon',html:'🏠',iconSize:[28,28],iconAnchor:[14,14]})})
+        .bindPopup('البيت — اسحبني لتعديل الموقع').addTo(layer);
+      hm.on('dragend',()=>{ const ll=hm.getLatLng(); setHome({lat:ll.lat,lng:ll.lng}); });
+    }
+    markOrigin();
     if(pts.length && !render._fitted){
       render._fitted=true;
       setTimeout(()=>{ mapObj.invalidateSize(); mapObj.fitBounds(pts,{padding:[20,20],maxZoom:13}); },150);
@@ -449,7 +475,7 @@ function getLoc(){
 /* ---------- settings & parks UI ---------- */
 function fillSettings(){
   $('token').value=settings.token||''; $('actor').value=settings.actor||DEFAULT_ACTOR; $('cacheMin').value=settings.cacheMin;
-  $('homeInfo').textContent = settings.home ? `محفوظ: ${settings.home.lat.toFixed(4)}, ${settings.home.lng.toFixed(4)}` : 'غير محدد بعد. اضغط الزر وأنت في البيت.';
+  $('homeInfo').textContent = settings.home ? `محفوظ: ${settings.home.lat.toFixed(4)}, ${settings.home.lng.toFixed(4)}` : 'غير محدد بعد. حدّده على الخريطة، أو اضغط الزر وأنت في البيت.';
 }
 function saveSettings(){
   settings.token=$('token').value.trim();
@@ -479,11 +505,22 @@ function coordsFromUrl(u){
 $('btnRefresh').onclick=()=>refresh(false);
 $('btnLoc').onclick=async()=>{
   updateStatus('جارٍ تحديد موقعك…');
-  try{ here=await getLoc(); render._fitted=false; render(); }catch(e){ updateStatus('<span class="err">'+e.message+'</span>'); }
+  try{ here=await getLoc(); originMode='here'; LS.set('originMode',originMode); render(); }catch(e){ updateStatus('<span class="err">'+e.message+'</span>'); }
 };
 $('btnSetHome').onclick=async()=>{
-  try{ settings.home=await getLoc(); LS.set('settings',settings); fillSettings(); render(); }catch(e){ alert(e.message); }
+  try{ setHome(await getLoc()); }catch(e){ alert(e.message); }
 };
+let picking=false;
+function setHome(p){ settings.home={lat:+p.lat.toFixed(6),lng:+p.lng.toFixed(6)}; LS.set('settings',settings); originMode='home'; LS.set('originMode',originMode); fillSettings(); render(); }
+function startPick(){
+  picking=true; $('map').classList.add('picking');
+  $('pickHint').textContent='كبّر الخريطة إلى منطقتك، ثم اضغط على مكان بيتك بالضبط. (اضغط الزر مرة أخرى للإلغاء)';
+  $('map').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function stopPick(){ picking=false; $('map').classList.remove('picking'); $('pickHint').textContent = settings.home?'✓ حُفظ موقع البيت. تستطيع سحب 🏠 لتعديله.':''; }
+$('btnPick').onclick=()=>picking?stopPick():startPick();
+$('btnPick2').onclick=()=>startPick();
+$('btnHomeO').onclick=()=>{ if(!settings.home){ startPick(); return; } originMode='home'; LS.set('originMode',originMode); render(); };
 $('btnClearHome').onclick=()=>{settings.home=null;LS.set('settings',settings);fillSettings();render();};
 $('btnSave').onclick=saveSettings;
 $('btnAdd').onclick=()=>{
