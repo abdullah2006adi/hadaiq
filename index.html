@@ -94,7 +94,7 @@
 <body>
 <header>
   <h1>🌿 زحمة الحدائق</h1>
-  <p>أين أذهب الآن؟ الحدائق مرتبة حسب الزحمة والمسافة <span style="opacity:.6;font-size:12px">· الإصدار ٨</span></p>
+  <p>أين أذهب الآن؟ الحدائق مرتبة حسب الزحمة والمسافة <span style="opacity:.6;font-size:12px">· الإصدار ٩</span></p>
 </header>
 <main>
   <div class="bar">
@@ -501,7 +501,14 @@ function render(){
     const travel = d!=null ? Math.max(3,Math.round(d*1.3/45*60+3)) : 0;
     const arriveAt = new Date(now.getTime()+(travel+30)*60000);
     let arr = forecastAt(hist,arriveAt);
-    if(arr!=null && crowd!=null && fc!=null) arr=Math.round(arr+(crowd-fc)*0.5);
+    // Google's later hours are only the usual pattern, so carry today's real deviation forward:
+    // if it is busier than usual now, it will most likely still be busier than usual when you arrive.
+    if(arr!=null && crowd!=null && fc!=null){
+      const ratio = fc>=5 ? crowd/fc : null;
+      const byRatio = ratio!=null ? arr*ratio : null;
+      const byDiff  = arr+(crowd-fc);
+      arr = Math.round(byRatio!=null ? (byRatio+byDiff)/2 : byDiff);
+    }
     if(arr==null) arr=crowd;
     if(arr!=null) arr=Math.max(0,Math.min(100,arr));
     const rating = r && typeof r.totalScore==='number' ? r.totalScore : null;
