@@ -115,6 +115,14 @@
     </div>
 
     <div class="row"><button class="ghost" id="btnSave">💾 حفظ الإعدادات</button><span id="saved" class="hint"></span></div>
+
+    <label>🔄 المزامنة بين الأجهزة</label>
+    <div class="hint" id="syncInfo"></div>
+    <div id="syncLink" style="display:none">
+      <input type="password" id="ghKey" placeholder="github_pat_...">
+      <div class="hint">هو مفتاح GitHub نفسه الذي تستخدمه في صفحة «مواقعي». إن كانت «مواقعي» مربوطة على هذا المتصفح فلن تحتاج إدخاله.</div>
+      <div class="row"><button class="ghost" id="btnGhKey">🔗 ربط هذا الجهاز</button></div>
+    </div>
   </details>
 
   <details id="parksBox">
@@ -165,13 +173,22 @@ const DEFAULT_PARKS = [
 ].map(([name,en,pid,lat,lng])=>({id:pid,name,en,lat,lng,on:true,
   url:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(en+' Qatar')}&query_place_id=${pid}`}));
 
+const SYNC_KEYS=['parks','settings','sort','cache'];
+let applyingRemote=false;
 const LS = {
   get(k,d){try{const v=localStorage.getItem('hadaiq_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
-  set(k,v){try{localStorage.setItem('hadaiq_'+k,JSON.stringify(v))}catch(e){}}
+  set(k,v){
+    try{localStorage.setItem('hadaiq_'+k,JSON.stringify(v))}catch(e){}
+    if(SYNC_KEYS.includes(k) && !applyingRemote){
+      try{localStorage.setItem('hadaiq_updated',String(Date.now()))}catch(e){}
+      if(typeof scheduleSync==='function') scheduleSync();
+    }
+  }
 };
 const DEFAULT_ACTOR='crawlerbros~google-maps-popular-times';
 let parks = LS.get('parks', null) || DEFAULT_PARKS.map(p=>({...p}));
-let settings = Object.assign({token:'',actor:DEFAULT_ACTOR,cacheMin:10,home:null}, LS.get('settings',{}));
+const DEFAULT_SETTINGS={token:'',actor:DEFAULT_ACTOR,cacheMin:10,home:null};
+let settings = Object.assign({}, DEFAULT_SETTINGS, LS.get('settings',{}));
 let cache = LS.get('cache', null);   // {time, items:[...], ids:[...]}
 let here = null;                       // current location
 let sortMode = LS.get('sort','best');
@@ -327,7 +344,10 @@ function render(){
       pts.push([x.p.lat,x.p.lng]);
     });
     if(o){ L.circleMarker([o.lat,o.lng],{radius:7,color:'#fff',weight:2,fillColor:'#2563eb',fillOpacity:1}).bindPopup(here?'موقعك الحالي':'البيت').addTo(layer); }
-    if(pts.length && !render._fitted){ mapObj.fitBounds(pts,{padding:[20,20]}); render._fitted=true; }
+    if(pts.length && !render._fitted){
+      render._fitted=true;
+      setTimeout(()=>{ mapObj.invalidateSize(); mapObj.fitBounds(pts,{padding:[20,20],maxZoom:13}); },150);
+    }
   }
   updateStatus();
 }
@@ -478,10 +498,128 @@ document.querySelectorAll('#sort button').forEach(b=>{
   b.onclick=()=>{sortMode=b.dataset.s;LS.set('sort',sortMode);document.querySelectorAll('#sort button').forEach(x=>x.classList.toggle('on',x===b));render();};
 });
 
+/* ---------- automatic sync between devices (GitHub, encrypted) ---------- */
+const GH_API='https://api.github.com/repos/abdullah2006adi/hadaiq/contents/sync.enc';
+const ghToken=()=>{try{return localStorage.getItem('mawaqi-token')||''}catch(e){return ''}};
+const localUpdated=()=>{try{return Number(localStorage.getItem('hadaiq_updated')||0)}catch(e){return 0}};
+const enc=new TextEncoder(), dec=new TextDecoder();
+function bytesToB64(b){let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s);}
+function b64ToBytes(s){const bin=atob((s||'').replace(/\s/g,''));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
+async function syncKey(){
+  const h=await crypto.subtle.digest('SHA-256',enc.encode('hadaiq-sync-v1|'+ghToken()));
+  return crypto.subtle.importKey('raw',h,'AES-GCM',false,['encrypt','decrypt']);
+}
+async function seal(obj){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await syncKey(),enc.encode(JSON.stringify(obj))));
+  return JSON.stringify({v:1,iv:bytesToB64(iv),ct:bytesToB64(ct)});
+}
+async function unseal(text){
+  const j=JSON.parse(text);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64ToBytes(j.iv)},await syncKey(),b64ToBytes(j.ct));
+  return JSON.parse(dec.decode(pt));
+}
+const ghHeaders=()=>({Accept:'application/vnd.github+json',Authorization:'Bearer '+ghToken(),'Content-Type':'application/json'});
+async function ghRead(){
+  const r=await fetch(GH_API+'?ref=main',{headers:ghHeaders(),cache:'no-store'});
+  if(r.status===404) return null;
+  if(!r.ok){const e=new Error('gh '+r.status);e.status=r.status;throw e;}
+  const j=await r.json();
+  return {sha:j.sha,text:dec.decode(b64ToBytes(j.content))};
+}
+async function ghWrite(text,sha){
+  const body={message:'مزامنة إعدادات زحمة الحدائق',content:bytesToB64(enc.encode(text)),branch:'main'};
+  if(sha) body.sha=sha;
+  const r=await fetch(GH_API,{method:'PUT',headers:ghHeaders(),body:JSON.stringify(body)});
+  if(!r.ok){const e=new Error('gh '+r.status);e.status=r.status;throw e;}
+}
+function snapshot(){ return {updated:localUpdated()||Date.now(),parks,settings,sort:sortMode,cache}; }
+let syncState='off', syncMsg='';
+function showSync(state,msg){
+  syncState=state; syncMsg=msg||'';
+  const t={off:'غير مربوطة على هذا الجهاز. أدخل مفتاح GitHub لتتزامن الإعدادات تلقائيًا.',
+           ok:'✓ تعمل تلقائيًا: موقع البيت ورمز Apify والقائمة وآخر نتيجة تتزامن بين أجهزتك.',
+           busy:'جارٍ المزامنة…', error:'⚠️ '+(msg||'تعذّرت المزامنة.')}[state];
+  if($('syncInfo')){ $('syncInfo').textContent=t; $('syncInfo').className='hint'+(state==='error'?' err':''); }
+  if($('syncLink')) $('syncLink').style.display = ghToken()?'none':'block';
+}
+function explainGh(e){
+  const s=e&&e.status;
+  if(s===401) return 'مفتاح GitHub غير صحيح أو انتهت صلاحيته.';
+  if(s===403||s===404) return 'مفتاح GitHub لا يملك صلاحية الكتابة على المستودع hadaiq.';
+  return 'تعذّر الاتصال بـ GitHub، ستُعاد المحاولة تلقائيًا.';
+}
+let syncTimer=null, syncChain=Promise.resolve();
+function scheduleSync(){
+  if(!ghToken()) return;
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(()=>{ syncChain=syncChain.then(pushSync).catch(()=>{}); },1500);
+}
+async function pushSync(){
+  if(!ghToken()) return;
+  showSync('busy');
+  for(let i=0;i<3;i++){
+    try{
+      const cur=await ghRead();
+      await ghWrite(await seal(snapshot()),cur&&cur.sha);
+      showSync('ok'); return;
+    }catch(e){
+      if((e.status===409||e.status===422)&&i<2) continue;
+      showSync('error',explainGh(e)); throw e;
+    }
+  }
+}
+function applyRemote(r){
+  applyingRemote=true;
+  try{
+    // keep local values that the other device has not set yet
+    const loc=settings;
+    settings=Object.assign({},DEFAULT_SETTINGS,r.settings||{});
+    let mergedBack=false;
+    for(const k of ['token','home']){ if(!settings[k] && loc[k]){ settings[k]=loc[k]; mergedBack=true; } }
+    if(Array.isArray(r.parks) && r.parks.length) parks=r.parks;
+    if(r.sort) sortMode=r.sort;
+    if(r.cache && (!cache || r.cache.time>=cache.time)) cache=r.cache;
+    LS.set('settings',settings); LS.set('parks',parks); LS.set('sort',sortMode); if(cache) LS.set('cache',cache);
+    try{localStorage.setItem('hadaiq_updated',String(r.updated||Date.now()))}catch(e){}
+    document.querySelectorAll('#sort button').forEach(b=>b.classList.toggle('on',b.dataset.s===sortMode));
+    fillSettings(); renderParks(); render._fitted=false; render();
+    return mergedBack;
+  }finally{ applyingRemote=false; }
+}
+let lastPull=0;
+async function pullSync(){
+  if(!ghToken()){ showSync('off'); return; }
+  lastPull=Date.now();
+  showSync('busy');
+  try{
+    const cur=await ghRead();
+    if(!cur){ await pushSync(); return; }
+    let remote=null;
+    try{ remote=await unseal(cur.text); }catch(e){ remote=null; }   // key changed → rewrite with this device's data
+    if(!remote){ await pushSync(); return; }
+    if((remote.updated||0) > localUpdated()){
+      if(applyRemote(remote)){ try{localStorage.setItem('hadaiq_updated',String(Date.now()))}catch(e){} await pushSync(); }
+    } else if(localUpdated() > (remote.updated||0)){
+      await pushSync();
+    }
+    showSync('ok');
+  }catch(e){ showSync('error',explainGh(e)); }
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && Date.now()-lastPull>30000) pullSync(); });
+$('btnGhKey').onclick=async()=>{
+  const k=$('ghKey').value.trim();
+  if(!k){ alert('الصق مفتاح GitHub أولًا'); return; }
+  try{ localStorage.setItem('mawaqi-token',k); }catch(e){}
+  $('ghKey').value='';
+  await pullSync();
+};
+
 try{ initMap(); }catch(e){ $('map').style.display='none'; }
 fillSettings(); renderParks(); render();
 if(!settings.token) $('settings').open=true;
-if(LS.get('pendingRun',null)) refresh(true);              // resume an unfinished fetch
+showSync(ghToken()?'busy':'off');
+pullSync().finally(()=>{ if(LS.get('pendingRun',null)) refresh(true); });   // sync first, then resume any unfinished fetch
 getLoc().then(p=>{here=p;render();}).catch(()=>{});      // try current location quietly
 </script>
 </body>
