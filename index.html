@@ -305,7 +305,7 @@ input.rtl{direction:rtl;text-align:right}
       <div class="plist" id="plist"></div>
     </details>
   </section>
-  <div class="ver">الإصدار ١٦</div>
+  <div class="ver">الإصدار ١٧</div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -347,6 +347,72 @@ const DEFAULT_PARKS = [
 
 const SYNC_KEYS=['parks','settings','sort','cache','m_parks','m_cache'];
 let applyingRemote=false;
+const MORE_PARKS = [
+ ["حديقة الريان","Al Rayyan Park","ChIJ3YSIUabbRT4RLG7fZHmCq3c",25.29679,51.46738],
+ ["حديقة الهلال الجنوبية - لوسيل","Crescent Park - South","ChIJFdFdOlndRT4RP2PYVwdER18",25.40978,51.49918],
+ ["شاطئ الوكرة العام","Al Wakrah Public Beach","ChIJ8aGYevzLRT4RYg5-L90FHyM",25.15076,51.61606],
+ ["حديقة الريان العائلية 1","Rayyan Family Park 1","ChIJWwCI6F3ZRT4RCcEOwDSh5DY",25.29200,51.42501],
+ ["حديقة الريان العائلية 2","Al Rayyan Family Park 2","ChIJq1kPt2XZRT4ReW_pTecnxTk",25.28372,51.42255],
+ ["حديقة علي بن جاسم","Ali Bin Jassim Park","ChIJ678COdvjRT4R1pLNI9d1Mx8",25.47301,51.40323],
+ ["حديقة كورنيش الخور","Corniche Al Khor Park","ChIJ3YFZGx_5RT4RwvSznJpshBk",25.69041,51.50183],
+ ["حديقة الخور العامة","Al Khor Public Park","ChIJw5a4FWL3RT4ReTKRcyjDPNk",25.68501,51.51621],
+ ["حديقة فريج السودان العائلية","Fereej Al Soudan Family Park","ChIJze0DX_DaRT4RWLiOGyzudrE",25.27671,51.48100],
+ ["حديقة حزم المرخية","Hazm Al Markhiya Park","ChIJv1ELLpTcRT4REHvAUoG_j44",25.34686,51.49127],
+ ["حديقة شاطئ الذخيرة","Al Thakhira Beach Park","ChIJs6twGI33RT4RotSV2ajV5WQ",25.73903,51.54585],
+ ["حديقة الذخيرة","Al Dhakhira Park","ChIJ8_wuW-r3RT4RIdBGK2kpwCk",25.72754,51.53423],
+ ["حديقة أم صلال محمد","Umm Salal Muhammed Park","ChIJUbeKfN3gRT4ReuLjsbW8tHI",25.41829,51.41021],
+ ["حديقة الدحيل","Al Duhail Park","ChIJYwcFBPbcRT4Rr8f-dgLHMaQ",25.35119,51.47331],
+ ["حديقة الخريطيات","Al Kharaitiyat Park","ChIJ5Tl7u_zdRT4RKD2VqWgU5K8",25.38499,51.43543],
+ ["حديقة الخريطيات العائلية","Al Kharaitiyat Family Garden","ChIJp7makAXeRT4RUfbRZ4LSk6M",25.38131,51.42378],
+ ["حديقة اللقطة (نساء وأطفال)","Luqta Park Women & Children","ChIJq6qqEYTbRT4RyrPrsRE-1Ng",25.31803,51.46745],
+ ["حديقة العب العائلية","Al Ebb Family Park","ChIJLTHrmuTnRT4RETN7WuURSYQ",25.39599,51.43662],
+ ["شاطئ الوكرة للشواء","Al Wakrah Barbecue Beach","ChIJ-USCvnLLRT4Rf1tuX4kWhyI",25.18702,51.61814],
+ ["حديقة معيذر الشمالي العائلية","North Al Muaither Family Park 1","ChIJ4ef8_IPZRT4RCVKhBfVEWac",25.26658,51.42553],
+ ["حديقة قطر الخضراء العائلية","Qatar Green Family Park","ChIJE_WOAUjdRT4RamApJup74u8",25.34076,51.48278],
+ ["حديقة عين خالد المكيفة","Ain Khalid A/C Park","ChIJpVg0U8nRRT4RLio8loXw-uE",25.20930,51.45774],
+ ["حديقة بن محمود","Park in Bin Mahmoud","ChIJwTCWkC3bRT4RKlTqXpmIxRw",25.28885,51.50671],
+ ["حديقة مدينة خليفة الشمالية","North Madinat Khalifa Family Park","ChIJp80i4pndRT4R5sjMq4eSuZ4",25.33066,51.48085],
+ ["حديقة المتحف","Al Mathaf Park","ChIJO42laYvFRT4RM8gUftnZ4ug",25.29058,51.54652],
+ ["حديقة مسيعيد","Mesaieed Park","ChIJV-EyRK4xRD4R5YX16ywZe84",24.99634,51.54780],
+ ["شاطئ سيلين","Sealine Beach","ChIJ0UEVAFQjRD4RQ28ya9pE7gQ",24.85171,51.50983],
+ ["شاطئ الفركية","Al Ferkiah Beach","ChIJb7ag4dnwRT4RiC9ehrRczeY",25.67822,51.53825],
+ ["كورنيش الشمال","Al Shamal Corniche","ChIJBUXGmxTRSD4Rpm50U1IIYzo",26.13881,51.19327],
+ ["حديقة الشمال العائلية","Al Shamal Park for Families","ChIJJ0Oq6hfQSD4Rxb2zb6MAPok",26.12929,51.19908]
+];
+const MORE_MALLS = [
+ ["لولو هايبرماركت - الدائري D","Lulu Hypermarket D-Ring","ChIJ07zfopDPRT4RM04qoStyN6c",25.25413,51.54590],
+ ["سفاري مول","Safari Mall","ChIJSdfMXjbQRT4R8SeBTo1rB0E",25.21940,51.49640],
+ ["ذا مول","The Mall Doha","ChIJG6aRH5PPRT4Rgt8x2HK5ouQ",25.25318,51.53742],
+ ["الأسمخ مول","Al Asmakh Mall","ChIJRSRozcLaRT4RvMVn5yh1_hU",25.28244,51.49578],
+ ["رويال بلازا","Royal Plaza Mall","ChIJ8b-AU8TaRT4RExS2T7O8UrA",25.28144,51.50164],
+ ["وثنان مول","Wathnan Mall","ChIJq83jT4LZRT4RJNX92NFLC0U",25.26871,51.42385],
+ ["دار السلام مول","Dar Al Salam Mall","ChIJk2DAD8rRRT4Ryifi-QU9cIY",25.24750,51.48943],
+ ["أبو سدرة مول","Abu Sidra Mall","ChIJkY-gNnTZRT4RZNBcE4UK-oA",25.23300,51.40081],
+ ["الدوحة أويسس","Doha Oasis","ChIJjel_kjPFRT4RMscno5nxIho",25.28522,51.51958],
+ ["كتارا بلازا","Katara Plaza","ChIJZU9g0TfDRT4RfR6U-SyRWxQ",25.36154,51.52323],
+ ["جاليري لافاييت","Galeries Lafayette Doha","ChIJ5xqNxTfDRT4RrePxotygRSU",25.36164,51.52341],
+ ["21 هاي ستريت","21 High Street","ChIJwyjLSCTDRT4RoUclFAx05m0",25.36109,51.52218],
+ ["جزيرة المها","Al Maha Island","ChIJ-ZaLIKbDRT4RtATxV99Wfp8",25.39733,51.52994],
+ ["جزيرة اللؤلؤة","The Pearl Island","ChIJSacgXnPDRT4Rhi0FHLFkrhs",25.36861,51.55158],
+ ["لولو جياردينو - اللؤلؤة","Lulu Giardino The Pearl","ChIJE9U9BL3DRT4RzPVd6y4ILwQ",25.37157,51.55400],
+ ["مونوبري - مدينا سنترال","Monoprix Medina Centrale","ChIJnWniiHnDRT4R3-QqDznmMdk",25.36723,51.55004],
+ ["لولو الغرافة","Lulu Hypermarket Gharrafa","ChIJAeu63cPdRT4RaE0V3xLKNmo",25.33807,51.45920],
+ ["لولو بروة مدينتنا","Lulu Barwa Madinatna","ChIJydHck6zPRT4RsZQxR2qMq80",25.20119,51.55131],
+ ["الميرة - إزغوى","Al Meera Izghawa","ChIJMckhtizcRT4Ro4nV0jGk5kk",25.35443,51.43745],
+ ["الميرة - جريان جنيحات","Al Meera Jeryan Jenaihat","ChIJMZNKy2LnRT4RTBGSqmrMNgA",25.40676,51.43983],
+ ["سوق الديرة","Souq Al Dira","ChIJu30VBxXFRT4RjMwKgQzhWsA",25.28786,51.53864],
+ ["سوق العسيري","Souq Al Aseiry","ChIJsVuCfRXFRT4RcWOB4UAdxGc",25.28807,51.53685],
+ ["سوق الوكرة","Souq Al Wakrah","ChIJkxoNruvLRT4R_xFZU7q_yOs",25.17225,51.61166],
+ ["سوق الحراج","Souq Al Haraj","ChIJmS3ANWHFRT4R1IeMq3dGxgA",25.26981,51.54023],
+ ["سوق الحراج الجديد - بروة","New Souq Al Haraj","ChIJO2q9OejPRT4RrDPYL-UKAnw",25.21017,51.57319],
+ ["السوق العماني","Omani Souq","ChIJKWY_14HaRT4RNzgnm1nyWuk",25.20514,51.36109],
+ ["جراند مول","Grand Mall Hypermarket","ChIJ_XXD1A3RRT4RMaHgMEGcTnI",25.18673,51.46525],
+ ["آسيان تاون","Asian Town","ChIJky3_FBDRRT4R4zDGgGYHFGw",25.19017,51.46011],
+ ["داون تاون سوق - الخور","Downtown Souq Al Khor","ChIJpSRZwNb5RT4RkHdha9cK3dc",25.67163,51.50043],
+ ["سوق الخريس - الخور","Al Kharees Souq Al Khor","ChIJSSYJLdr5RT4RO9vVBJ-Tc1Y",25.68452,51.50872]
+];
+const mkPlace=([name,en,pid,lat,lng,url])=>({id:pid,name,en,lat,lng,on:true,
+  url:url||`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(en+' Qatar')}&query_place_id=${pid}`});
 const DEFAULT_MALLS = [
  ["فيلاجيو مول","Villaggio Mall","ChIJ7yusqBjaRT4RVdGCdgD4WK0",25.25900,51.44360],
  ["مول قطر","Mall of Qatar","ChIJh8HgjH_fRT4Rn6fl1HkVRtM",25.32648,51.35003],
@@ -372,8 +438,8 @@ const DEFAULT_MALLS = [
 ].map(([name,en,pid,lat,lng,url])=>({id:pid,name,en,lat,lng,on:true,
   url:url||`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(en+' Qatar')}&query_place_id=${pid}`}));
 const CATS={
-  parks:{title:'زحمة الحدائق',sub:'الحدائق',list:'قائمة الحدائق',one:'حديقة',many:'حدائق',defaults:()=>DEFAULT_PARKS.map(p=>({...p}))},
-  malls:{title:'زحمة الأسواق',sub:'الأسواق والمولات',list:'قائمة الأسواق والمولات',one:'مكان',many:'أماكن',defaults:()=>DEFAULT_MALLS.map(p=>({...p}))}
+  parks:{title:'زحمة الحدائق',sub:'الحدائق',list:'قائمة الحدائق',one:'حديقة',many:'حدائق',more:MORE_PARKS,defaults:()=>DEFAULT_PARKS.map(p=>({...p})).concat(MORE_PARKS.map(mkPlace))},
+  malls:{title:'زحمة الأسواق',sub:'الأسواق والمولات',list:'قائمة الأسواق والمولات',one:'مكان',many:'أماكن',more:MORE_MALLS,defaults:()=>DEFAULT_MALLS.map(p=>({...p})).concat(MORE_MALLS.map(mkPlace))}
 };
 let cat = (()=>{try{return localStorage.getItem('hadaiq_cat')||'parks'}catch(e){return 'parks'}})();
 if(!CATS[cat]) cat='parks';
@@ -1082,6 +1148,7 @@ function applyRemote(r){
     try{localStorage.setItem('hadaiq_updated',String(mergedBack?Date.now():(r.updated||Date.now())))}catch(e){}
     document.querySelectorAll('#sort button').forEach(b=>b.classList.toggle('on',b.dataset.s===sortMode));
     fillSettings(); renderParks(); render._fitted=false; render();
+    setTimeout(mergeMore,0);
     return mergedBack;
   }finally{ applyingRemote=false; }
 }
@@ -1145,6 +1212,22 @@ try{
     LS.set('settings',settings); render();
   }});
 }catch(e){}
+function mergeMore(){
+  let changed=false;
+  settings.merged=settings.merged||{};
+  for(const c of ['parks','malls']){
+    if(settings.merged[c+'2']) continue;
+    const key=c==='parks'?'parks':'m_parks';
+    const list=(c===cat?parks:LS.get(key,null));
+    if(!list){ settings.merged[c+'2']=true; changed=true; continue; }   // default list already includes them
+    const ids=new Set(list.map(p=>p.id));
+    for(const r of CATS[c].more){ const p=mkPlace(r); if(!ids.has(p.id)) list.push(p); }
+    LS.set(key,list); if(c===cat) parks=list;
+    settings.merged[c+'2']=true; changed=true;
+  }
+  if(changed){ LS.set('settings',settings); renderParks(); render(); setTimeout(fetchAreas,800); }
+}
+mergeMore();
 try{ initMap(); }catch(e){ console.error(e); }
 fillSettings(); renderParks(); render();
 setTimeout(fetchAreas,1500);
