@@ -20,7 +20,8 @@
   header{background:linear-gradient(135deg,#0f766e,#134e4a);color:#fff;padding:18px 16px 16px}
   header h1{margin:0;font-size:24px;font-weight:800}
   header p{margin:4px 0 0;opacity:.85;font-size:14px}
-  main{max-width:760px;margin:0 auto;padding:12px}
+  main{max-width:none;margin:0;padding:14px clamp(12px,2vw,28px)}
+  header{padding-left:clamp(12px,2vw,28px);padding-right:clamp(12px,2vw,28px)}
   .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
   button{font:inherit;border:0;border-radius:12px;padding:10px 14px;cursor:pointer;font-weight:700}
   .primary{background:var(--brand);color:#fff;flex:1;min-width:170px;font-size:17px;padding:13px}
@@ -34,10 +35,13 @@
   #map{height:420px;border-radius:16px;overflow:hidden;border:1px solid var(--line);margin-bottom:12px;z-index:0}
   .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:-4px 2px 12px}
   .dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:middle;margin-left:4px}
-  .list{display:flex;flex-direction:column;gap:10px}
-  .park{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
-  .rank{width:30px;height:30px;border-radius:50%;background:#eef2ef;display:grid;place-items:center;font-weight:800;font-size:14px;color:var(--brand2)}
-  .pname{font-weight:700;font-size:17px;line-height:1.3}
+  .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+  .list .empty{grid-column:1/-1}
+  @media (max-width:1100px){ .list{grid-template-columns:1fr} }
+  .park{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 10px;display:flex;gap:10px;align-items:center;min-height:46px;transition:border-color .15s,box-shadow .15s}
+  a.go:hover .park{border-color:var(--brand);box-shadow:0 2px 10px rgba(15,118,110,.12)}
+  .rank{flex:0 0 26px;width:26px;height:26px;border-radius:50%;background:#eef2ef;display:grid;place-items:center;font-weight:800;font-size:14px;color:var(--brand2)}
+  .pname{font-weight:700;font-size:15px;flex:1 1 0;min-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .meta{font-size:13px;color:var(--muted);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
   .live{font-size:13px;margin-top:4px}
   .live .tag{background:#fde7f3;color:#be185d;border-radius:6px;padding:1px 6px;font-weight:700;margin-left:4px}
@@ -71,18 +75,28 @@
   .tabs button{background:rgba(255,255,255,.15);color:#fff;border-radius:12px 12px 0 0;padding:9px 16px;font-size:15px}
   .tabs button.on{background:var(--bg);color:var(--brand2)}
   header{padding-bottom:0}
-  .crit{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:0 0 12px}
-  .critHead{font-weight:800;margin-bottom:8px}
+  .crit{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  .critHead{font-weight:800}
   .chips{display:flex;gap:8px;flex-wrap:wrap}
   .chip{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-weight:700;font-size:14px;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
   .chip .n{background:var(--brand);color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-size:12px}
   .chips.off .chip{opacity:.4}
   .chip.sortable-ghost{opacity:.3}
-  .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .opts{display:flex;gap:8px;flex-wrap:wrap;margin-right:auto}
   .opt{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px}
   .opt.on{background:var(--brand);color:#fff;border-color:var(--brand)}
   .busy{margin-top:8px}
-  .track{position:relative;height:12px;background:#e7e5df;border-radius:6px;overflow:hidden}
+  .list>a{display:block;min-width:0}
+  .track{display:block;align-self:center;position:relative;flex:0 0 110px;height:10px;background:#e7e5df;border-radius:6px;overflow:hidden}
+  .track.nodata{background:repeating-linear-gradient(45deg,#ece9e2 0 4px,#f5f3ee 4px 8px)}
+  .chips2{display:flex;gap:5px;flex:0 1 auto;flex-wrap:nowrap;overflow:hidden}
+  .c{white-space:nowrap;font-size:12.5px;font-weight:600;background:#f1efe9;color:#3d4842;border-radius:7px;padding:3px 7px;line-height:1.5}
+  .c.crowd{color:#fff;font-weight:800;min-width:46px;text-align:center}
+  .c.crowd b{font-size:10px;margin-left:3px}
+  .c.arr{background:#e8f3f1;color:var(--brand2)}
+  .c.muted{color:#9aa19c}
+  .c.closed{background:#fde8e8;color:#b91c1c}
+  @media (max-width:640px){ .park{flex-wrap:wrap} .pname{flex-basis:calc(100% - 160px)} .chips2{flex-wrap:wrap;flex-basis:100%} }
   .track i{position:absolute;top:0;bottom:0;right:0;border-radius:6px}
   .track .u{background:#3f6f74}
   .track .up{background:#dc4c46}
@@ -91,14 +105,13 @@
   .busy .bl b{color:var(--ink)}
   .pill{display:inline-block;border-radius:8px;padding:2px 8px;color:#fff;font-weight:800;font-size:13px}
   .closed{color:#b91c1c;font-weight:700}
-  .park{grid-template-columns:auto 1fr}
   .homeIcon{font-size:26px;line-height:26px;text-align:center;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
 </style>
 </head>
 <body>
 <header>
   <h1 id="appTitle">🌿 زحمة الحدائق</h1>
-  <p>أين أذهب الآن؟ <span id="appSub">الحدائق</span> مرتبة حسب الزحمة والمسافة <span style="opacity:.6;font-size:12px">· الإصدار ١٠</span></p>
+  <p>أين أذهب الآن؟ <span id="appSub">الحدائق</span> مرتبة حسب الزحمة والمسافة <span style="opacity:.6;font-size:12px">· الإصدار ١١</span></p>
   <nav class="tabs" id="tabs">
     <button data-c="parks" class="on">🌳 الحدائق</button>
     <button data-c="malls">🛍️ الأسواق والمولات</button>
@@ -124,13 +137,12 @@
   </div>
 
   <div class="crit" id="crit">
-    <div class="critHead">رتّب حسب <span class="hint">(اسحب البنود لتغيير الأولوية: الأول ثم الثاني ثم …)</span></div>
+    <div class="critHead" title="اسحب البنود لتغيير الأولوية">رتّب حسب</div>
     <div class="chips" id="chips"></div>
     <div class="opts">
       <button type="button" class="opt" id="optSuggest">⭐ مقترح</button>
       <button type="button" class="opt" id="optOpen">🕒 مفتوحة الآن فقط</button>
     </div>
-    <div class="hint" id="critHint"></div>
   </div>
 
   <div class="list" id="list"></div>
@@ -521,9 +533,6 @@ function renderCrit(){
   box.classList.toggle('off',!!settings.suggest);
   $('optSuggest').classList.toggle('on',!!settings.suggest);
   $('optOpen').classList.toggle('on',!!settings.openOnly);
-  $('critHint').textContent = settings.suggest
-    ? 'مقترح: يوازن بين الزحمة عند وصولك والمسافة والتقييم والمساحة ووقت الإغلاق، ويتجاهل ترتيب البنود.'
-    : 'الحدائق المتقاربة في البند الأول (مثلًا فرق زحمة أقل من 10%) تُرتّب بالبند الذي بعده، وهكذا.';
 }
 
 function render(){
@@ -582,35 +591,36 @@ function render(){
     const L_=level(x.crowd);
     const el=document.createElement('a');
     el.className='go'; el.href=x.p.url; el.target='_blank'; el.rel='noopener';
-    const meta=[];
-    if(x.d!=null) meta.push(`🚗 ${x.d<10?x.d.toFixed(1):Math.round(x.d)} كم · ${x.travel} د`);
-    if(x.rating!=null) meta.push(`⭐ ${x.rating.toFixed(1)} (${x.nrev.toLocaleString('en')})`);
-    if(x.p.area) meta.push(`📐 ${fmtArea(x.p.area)}`);
-    if(x.oiNow){
-      if(!x.oiNow.open) meta.push(`<span class="closed">⛔ مغلقة الآن${x.oiNow.opensAt!=null?' · تفتح '+clock(x.oiNow.opensAt):''}</span>`);
-      else meta.push(x.oiNow.closesIn>=1440?'🕒 مفتوحة 24 ساعة':`🕒 تُغلق ${clock(x.oiNow.closeAt)}`);
-    }
-    // busyness bar: dark = usual now, red = above usual, green = now (when below usual)
-    let bar='';
+    const pc=v=>`<bdi dir="ltr">${v}%</bdi>`;
+    const chip=(cls,txt,tip)=>`<span class="c ${cls}" title="${tip}">${txt}</span>`;
+    const chips=[];
     const U=x.fc, N=x.crowd;
+    let bar='<span class="track nodata" title="لا بيانات زحمة"></span>';
     if(U!=null || N!=null){
       const u=U??N, n=N??U;
       let segs=`<i class="u" style="width:${Math.min(100,u)}%"></i>`;
       if(n>u) segs+=`<i class="up" style="right:${u}%;width:${Math.min(100,n)-u}%"></i>`;
       else if(n<u) segs+=`<i class="down" style="width:${n}%"></i>`;
-      const lbl=[];
-      lbl.push(`<span class="pill" style="background:${L_.c}">${N!=null?N+'%':'—'} · ${L_.l}</span>`);
-      if(x.lv.text) lbl.push(`<span><b>مباشر:</b> ${x.lv.text}</span>`);
-      if(U!=null) lbl.push(`<span>المعتاد الآن: ${U}%</span>`);
-      if(x.arr!=null) lbl.push(`<span>🕓 عند وصولك (${clock(qParts(x.arriveAt).hour*60+qParts(x.arriveAt).min)}): <b>${x.arr}%</b></span>`);
-      bar=`<div class="busy"><div class="track">${segs}</div><div class="bl">${lbl.join('')}</div></div>`;
+      bar=`<span class="track" title="الغامق: المعتاد · الأحمر: زيادة على المعتاد · الأخضر: الآن أقل من المعتاد">${segs}</span>`;
+      const trend = (U!=null&&N!=null&&N!==U) ? (N>U?'<b class="tu">▲</b>':'<b class="td">▼</b>') : '';
+      chips.push(`<span class="c crowd" style="background:${L_.c}" title="الزحمة الآن: ${L_.l}${x.lv.text?' · مباشر: '+x.lv.text:''}">${trend}${N!=null?pc(N):'—'}</span>`);
+      if(U!=null) chips.push(chip('','عادةً '+pc(U),'المعتاد في هذه الساعة'));
+      if(x.arr!=null) chips.push(chip('arr',`🕓 ${clock(qParts(x.arriveAt).hour*60+qParts(x.arriveAt).min)} · ${pc(x.arr)}`,'الزحمة المتوقعة عند وصولك'));
     } else if(cache){
-      bar=`<div class="live" style="color:var(--muted)">${x.r?'لا تعرض Google بيانات زحمة لهذا المكان':'لم تُرجع Google بيانات لهذا المكان'}</div>`;
+      chips.push(chip('muted','لا بيانات زحمة', x.r?'لا تعرض Google بيانات زحمة لهذا المكان':'لم تُرجع Google بيانات لهذا المكان'));
+    }
+    if(x.d!=null) chips.push(chip('',`🚗 ${x.d<10?x.d.toFixed(1):Math.round(x.d)} كم · ${x.travel}د`,'المسافة ومدة الطريق التقريبية'));
+    if(x.rating!=null) chips.push(chip('',`⭐ ${x.rating.toFixed(1)}`,`التقييم ${x.rating.toFixed(1)} من ${x.nrev.toLocaleString('en')} مراجعة`));
+    if(x.p.area) chips.push(chip('',`📐 ${fmtArea(x.p.area)}`,'المساحة التقريبية'));
+    if(x.oiNow){
+      if(!x.oiNow.open) chips.push(chip('closed','⛔ مغلقة', x.oiNow.opensAt!=null?'تفتح '+clock(x.oiNow.opensAt):'مغلقة الآن'));
+      else chips.push(chip('', x.oiNow.closesIn>=1440?'🕒 24 ساعة':`🕒 حتى ${clock(x.oiNow.closeAt)}`, x.oiNow.closesIn>=1440?'مفتوحة 24 ساعة':'وقت الإغلاق'));
     }
     el.innerHTML = `<div class="park">
-      <div class="rank">${i+1}</div>
-      <div><div class="pname">${x.p.name}</div>
-        <div class="meta">${meta.map(m=>`<span>${m}</span>`).join('')}</div>${bar}</div>
+      <span class="rank">${i+1}</span>
+      <span class="pname" title="${x.p.name}">${x.p.name}</span>
+      ${bar}
+      <span class="chips2">${chips.join('')}</span>
     </div>`;
     list.appendChild(el);
   });
